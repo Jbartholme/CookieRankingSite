@@ -4,6 +4,7 @@ import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
 import { music } from "../audio";
 import { Photo } from "./Photo";
+import { ReindeerChase } from "./ReindeerChase";
 
 type Tab = "all" | "classic" | "newcomer";
 
@@ -94,6 +95,7 @@ export function Ballot(props: BallotProps) {
             {closed ? "Voting has closed. Thanks for playing!" : `Voting closes ${pacificDateTime(contest.closesAt)}.`}
           </p>
         </div>
+        <ReindeerChase />
       </header>
 
       <main className="wrap ballot-wrap" id="main">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
+import { ReindeerChase } from "./ReindeerChase";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Net ${r.net > 0 ? "+" : ""}${r.net}`;
@@ -97,6 +98,7 @@ export function Results({ contest, results, live, canEdit, recoveryLink, onDismi
             {closed ? "Voting has closed. These are the final results." : `Voting closes ${pacificDateTime(contest.closesAt)}. Lists update live.`}
           </p>
         </div>
+        <ReindeerChase />
       </header>
       <main className="wrap" id="main">
         {recoveryLink && (
