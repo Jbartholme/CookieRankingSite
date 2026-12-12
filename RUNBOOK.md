@@ -23,6 +23,19 @@ npx wrangler login          # opens a browser to sign in to Cloudflare
 
 ## 2. Deploy
 
+**Easy way:** after step 1's Turnstile widget exists, run one command and answer its questions:
+
+```
+npm run setup
+```
+
+It signs you in, creates the database and bucket (and saves the database id in `wrangler.jsonc`),
+asks for the Turnstile site and secret keys, makes the two random secrets for you, loads the tables
+and cookies, and deploys. Safe to run again: it skips anything already done. Commit `wrangler.jsonc`
+afterwards (the database id and site key are not secrets).
+
+**By hand,** if you'd rather run each step yourself:
+
 ```
 npx wrangler d1 create cookie-vote
 #   -> paste the printed database_id into wrangler.jsonc (d1_databases[0].database_id)

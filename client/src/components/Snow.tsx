@@ -19,6 +19,9 @@ export function Snow({ onDone, durationMs = 2500 }: { onDone: () => void; durati
       vy: 90 + Math.random() * 160,
       drift: Math.random() * Math.PI * 2,
     }));
+    // White flakes vanish on the light page background, so in light mode each flake gets a soft
+    // evergreen outline. It still reads as white snow on the dark green band.
+    const light = !window.matchMedia("(prefers-color-scheme: dark)").matches;
     const start = performance.now();
     let last = start;
     let raf = 0;
@@ -30,7 +33,9 @@ export function Snow({ onDone, durationMs = 2500 }: { onDone: () => void; durati
       ctx.clearRect(0, 0, w, h);
       // Fade out over the last half second.
       const alpha = Math.min(1, Math.max(0, (durationMs - elapsed) / 500));
-      ctx.fillStyle = `rgba(255,255,255,${0.9 * alpha})`;
+      ctx.fillStyle = `rgba(255,255,255,${0.95 * alpha})`;
+      ctx.strokeStyle = `rgba(29,74,57,${0.55 * alpha})`;
+      ctx.lineWidth = 1.25;
       for (const f of flakes) {
         f.y += f.vy * dt;
         f.drift += dt * 2;
@@ -39,6 +44,7 @@ export function Snow({ onDone, durationMs = 2500 }: { onDone: () => void; durati
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
+        if (light) ctx.stroke();
       }
       if (elapsed < durationMs) raf = requestAnimationFrame(frame);
       else onDone();
