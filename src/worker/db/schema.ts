@@ -38,6 +38,8 @@ export const cookie = sqliteTable(
     grp: text("grp", { enum: ["classic", "newcomer"] }).notNull(),
     name: text("name").notNull(),
     photoKey: text("photo_key"),
+    // One short line shown under the name on the ballot. Comes from the seed file.
+    description: text("description").notNull().default(""),
   },
   (t) => [uniqueIndex("cookie_contest_key_uq").on(t.contestId, t.key), uniqueIndex("cookie_contest_name_uq").on(t.contestId, t.name)],
 );

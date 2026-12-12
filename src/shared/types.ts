@@ -13,6 +13,7 @@ export interface CookieDto {
   id: string;
   grp: Group;
   name: string;
+  description: string;
   photoUrl: string | null;
 }
 

@@ -55,9 +55,23 @@ prints is the fallback.
 **Never commit secrets.** This repo is public. Secrets live only in Cloudflare (`wrangler secret put`)
 and in your local `.dev.vars`, which git ignores.
 
-## 3. Rename a cookie (e.g. Newcomer 1)
+## 2b. Preview the results page with pretend votes
 
-Edit its `"name"` in `contests/2026-christmas.json` (leave `"key"` alone), then:
+Results only show to people who have voted. To see the page before anyone has:
+
+```
+npm run demo -- --remote            # adds 18 pretend ballots named Demo Elf 1, Demo Elf 2, ...
+```
+
+Open the site, tap **I already voted**, enter `Demo Elf 1`. **Before you share the link with family:**
+
+```
+npm run demo -- --remote --clear    # removes only the pretend ballots; real ones are never touched
+```
+
+## 3. Rename a cookie or change its description
+
+Edit its `"name"` or `"description"` (one short line, 80 characters max) in `contests/2026-christmas.json` (leave `"key"` alone), then:
 
 ```
 npm run seed -- --remote contests/2026-christmas.json
@@ -71,7 +85,7 @@ The seed refuses to delete a cookie that has votes unless you add `--force`. Add
 
 ```
 npm run photo -- --remote --contest 2026-christmas --cookie "Krumkake" ./krumkake.jpg
-npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkake.jpg or newcomer-1.jpg
+npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkake.jpg or havreflarn.jpg
 ```
 
 Photos are resized to 900 px, stripped of location data, and given a new address each time, so the

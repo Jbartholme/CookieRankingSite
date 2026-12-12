@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { computeResults, type Tally } from "../src/worker/lib/results";
 import type { CookieDto } from "../src/shared/types";
 
-const classic = (name: string): CookieDto => ({ id: name, grp: "classic", name, photoUrl: null });
-const newcomer = (name: string): CookieDto => ({ id: name, grp: "newcomer", name, photoUrl: null });
+const classic = (name: string): CookieDto => ({ id: name, grp: "classic", name, description: "", photoUrl: null });
+const newcomer = (name: string): CookieDto => ({ id: name, grp: "newcomer", name, description: "", photoUrl: null });
 const t = (p: Partial<Tally>): Tally => ({ top: 0, bottom: 0, keep: 0, trash: 0, ...p });
 
 function run(cookies: CookieDto[], tallies: Record<string, Partial<Tally>>, ballots: number) {
