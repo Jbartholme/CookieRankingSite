@@ -16,6 +16,7 @@ const SEEN: Record<AchievementKind, string> = {
   scandi: "cookieVote.scandiAchievement",
 };
 type AchievementKind = "sprinkle" | "grinch" | "scandi";
+const TITLES: Record<AchievementKind, string> = { sprinkle: "Frankie\u2019s Sprinkle Squad", grinch: "Grinch", scandi: "Scandinavian Lover" };
 
 const joinNames = (who: string[]) => (who.length === 1 ? who[0]! : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`);
 
@@ -44,18 +45,38 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
   const kinds: AchievementKind[] = ["grinch", "sprinkle", "scandi"];
   // One card per person per achievement: each voter earns their own from their own picks, so a
   // household can see several cards and one person can earn more than one.
-  const cards = ballots.flatMap((b) =>
-    kinds.filter((kind) => !seen[kind].includes(b.ballotId) && earned(kind, contest, b)).map((kind) => ({ kind, winners: [b] })),
-  );
-  if (cards.length === 0) return null;
-  const close = (kind: AchievementKind, ids: string[]) => {
-    const next = { ...seen, [kind]: [...seen[kind], ...ids] };
+  // A new achievement opens as a full card. Close folds it into a small chip (remembered on this
+  // device), and tapping the chip opens the card again to reread it.
+  const [reopened, setReopened] = useState<string[]>([]);
+  const all = ballots.flatMap((b) => kinds.filter((kind) => earned(kind, contest, b)).map((kind) => ({ kind, winners: [b], id: `${kind}-${b.ballotId}` })));
+  if (all.length === 0) return null;
+  const isOpen = (c: (typeof all)[number]) => !seen[c.kind].includes(c.winners[0]!.ballotId) || reopened.includes(c.id);
+  const cards = all.filter(isOpen);
+  const folded = all.filter((c) => !isOpen(c));
+  const close = (kind: AchievementKind, ids: string[], cardId: string) => {
+    setReopened(reopened.filter((x) => x !== cardId));
+    if (ids.every((id) => seen[kind].includes(id))) return;
+    const next = { ...seen, [kind]: [...new Set([...seen[kind], ...ids])] };
     save(SEEN[kind], next[kind]);
     setSeen(next);
   };
   return (
     <>
-      {cards.map(({ kind, winners }) => {
+      {folded.length > 0 && (
+        <div className="achievement-chips" aria-label="Achievements">
+          {folded.map((c) => (
+            <button key={c.id} type="button" className={`achievement-chip achievement-chip-${c.kind}`} onClick={() => setReopened([...reopened, c.id])}>
+              <span className="chip-icon" aria-hidden="true">
+                {c.kind === "sprinkle" ? "🏆" : c.kind === "grinch" ? <Coal size={18} /> : <DalaHorse />}
+              </span>
+              <span>
+                <b>{c.winners[0]!.name}</b> · {TITLES[c.kind]}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {cards.map(({ kind, winners, id }) => {
         const who = winners.map((b) => b.name);
         const names = joinNames(who);
         const many = who.length > 1;
@@ -109,8 +130,8 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
                 <p className="sign">God jul!</p>
               </div>
             )}
-            <button type="button" className="link achievement-close" onClick={() => close(kind, winners.map((b) => b.ballotId))}>
-              Close
+            <button type="button" className="link achievement-close" onClick={() => close(kind, winners.map((b) => b.ballotId), id)}>
+              Minimize
             </button>
           </section>
         );

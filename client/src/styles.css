@@ -586,6 +586,15 @@ html.printing body { background: #fff; color: #000; }
 .coal { display: block; margin: 0 auto -4px; image-rendering: pixelated; }
 .podium-card .coal { position: absolute; z-index: 2; top: -22px; left: 50%; transform: translateX(-50%) rotate(-8deg); filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
 .achievement-badge .coal { margin: 0; }
+.achievement-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.achievement-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1.5px solid var(--gold); background: var(--card); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.achievement-chip:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+.achievement-chip-grinch { border-color: #38761d; }
+.achievement-chip-scandi { border-color: #2a5caa; }
+.chip-icon { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold)); }
+.achievement-chip-grinch .chip-icon { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
+.achievement-chip-scandi .chip-icon { background: radial-gradient(circle at 35% 30%, #dbe8ff, #8fb3e8); }
+.chip-icon svg { width: 20px; height: auto; }
 @keyframes achievement-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .achievement, .grump-head svg { animation: none; } }
 
