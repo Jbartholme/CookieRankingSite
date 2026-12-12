@@ -1,9 +1,20 @@
 import { useEffect, useState } from "react";
-import type { VoterPicksDto } from "../../../src/shared/types";
+import type { PickedCookieDto, VoterPicksDto } from "../../../src/shared/types";
 import { api, ApiError } from "../api";
-import { pacificDateTime } from "../time";
 
-// /votes: every ballot, by name, with exactly what each person picked. Open to everyone.
+// /votes: every ballot, one row per person, laid out like the results page.
+// The name stays put on the left; the picks (Top 3, Bottom 3, then every newcomer) scroll sideways.
+
+function Chip({ c, tag }: { c: PickedCookieDto; tag?: "keep" | "trash" | null }) {
+  return (
+    <span className={`vchip${tag ? ` vchip-${tag}` : ""}`}>
+      <span className="vchip-photo">{c.photoUrl ? <img src={c.photoUrl} alt="" loading="lazy" decoding="async" /> : null}</span>
+      <span className="vchip-name">{c.name}</span>
+      {tag !== undefined && <span className="vchip-tag">{tag === "keep" ? "Keep" : tag === "trash" ? "Trash" : "–"}</span>}
+    </span>
+  );
+}
+
 export function Votes() {
   const [rows, setRows] = useState<VoterPicksDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,49 +32,62 @@ export function Votes() {
   }, [tick]);
 
   return (
-    <main className="wrap host" id="main">
-      <p>
-        <a href="/">&larr; Back to the cookie vote</a>
-      </p>
-      <h1>Who voted for what</h1>
-      {error && <p className="hint error">{error}</p>}
-      {!rows && !error && <p className="muted">Loading…</p>}
-      {rows && (
-        <>
-          <p className="tally">
-            <strong>{rows.length}</strong> ballot{rows.length === 1 ? "" : "s"}{" "}
-            <button type="button" className="link" onClick={() => setTick((t) => t + 1)}>
-              Refresh
-            </button>
+    <>
+      <header className="band">
+        <div className="band-inner">
+          <p className="eyebrow">
+            <a className="band-link" href="/">
+              &larr; Back to the cookie vote
+            </a>
           </p>
-          <div className="host-scroll">
-            <table className="host-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Top</th>
-                  <th>Bottom</th>
-                  <th>Keep</th>
-                  <th>Trash</th>
-                  <th>Last changed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={`${r.name}-${r.updatedAt}-${i}`}>
-                    <th scope="row">{r.name}</th>
-                    <td>{r.top.join(", ")}</td>
-                    <td>{r.bottom.join(", ")}</td>
-                    <td>{r.keep.join(", ")}</td>
-                    <td>{r.trash.join(", ")}</td>
-                    <td className="when">{pacificDateTime(r.updatedAt)}</td>
+          <h1>Who voted for what</h1>
+          <p className="lede">Every ballot, one row each. Swipe sideways to see all the picks.</p>
+        </div>
+      </header>
+      <main className="wrap votes" id="main">
+        {error && <p className="hint error">{error}</p>}
+        {!rows && !error && <p className="muted">Loading…</p>}
+        {rows && (
+          <>
+            <p className="tally">
+              <strong>{rows.length}</strong> ballot{rows.length === 1 ? "" : "s"}{" "}
+              <button type="button" className="link" onClick={() => setTick((t) => t + 1)}>
+                Refresh
+              </button>
+            </p>
+            <div className="votes-scroll">
+              <table className="votes-board">
+                <thead>
+                  <tr>
+                    <th className="vname">Name</th>
+                    <th className="vgroup vgroup-top">Top 3</th>
+                    <th className="vgroup vgroup-bottom">Bottom 3</th>
+                    <th className="vgroup">Newcomers</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </main>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={`${r.name}-${i}`}>
+                      <th scope="row" className="vname">
+                        {r.name}
+                      </th>
+                      <td className="vgroup vgroup-top">
+                        <div className="vchips">{r.top.map((c) => <Chip key={c.name} c={c} />)}</div>
+                      </td>
+                      <td className="vgroup vgroup-bottom">
+                        <div className="vchips">{r.bottom.map((c) => <Chip key={c.name} c={c} />)}</div>
+                      </td>
+                      <td className="vgroup">
+                        <div className="vchips">{r.newcomers.map((c) => <Chip key={c.name} c={c} tag={c.choice} />)}</div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </main>
+    </>
   );
 }

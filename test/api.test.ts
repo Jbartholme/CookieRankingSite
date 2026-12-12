@@ -140,16 +140,21 @@ describe("names and the one-vote rule", () => {
     const a = new Browser();
     const c = await a.contest();
     await a.vote("Grandma", picksFor(c.cookies, { newcomers: ["keep", "trash", "keep", "trash", "keep"] }));
-    const r = await new Browser(undefined, "198.51.100.9").json<{ name: string; top: string[]; bottom: string[]; keep: string[]; trash: string[] }[]>("GET", "/api/votes");
+    type P = { name: string; photoUrl: string | null };
+    const r = await new Browser(undefined, "198.51.100.9").json<{ name: string; top: P[]; bottom: P[]; newcomers: (P & { choice: string | null })[] }[]>(
+      "GET",
+      "/api/votes",
+    );
     expect(r.status).toBe(200);
     expect(r.body).toHaveLength(1);
     const row = r.body[0]!;
     expect(row.name).toBe("Grandma");
     expect(row.top).toHaveLength(3);
     expect(row.bottom).toHaveLength(3);
-    expect(row.keep.length + row.trash.length).toBe(5);
+    expect(row.newcomers.map((n) => n.choice)).toEqual(["keep", "trash", "keep", "trash", "keep"]);
+    expect(row.newcomers.map((n) => n.name)).toEqual(c.cookies.filter((k) => k.grp === "newcomer").map((k) => k.name));
     const names = new Set(c.cookies.map((k) => k.name));
-    expect([...row.top, ...row.bottom, ...row.keep, ...row.trash].every((n) => names.has(n))).toBe(true);
+    expect([...row.top, ...row.bottom, ...row.newcomers].every((n) => names.has(n.name))).toBe(true);
   });
 
   it("blocks one device from holding two ballots under the same name", async () => {

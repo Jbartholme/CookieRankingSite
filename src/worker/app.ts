@@ -296,12 +296,13 @@ export function createApp(deps: Deps) {
     const contest = await getCurrentContest(db);
     if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
     const voters = await db
-      .select({ id: schema.voter.id, name: schema.voter.nameDisplay, updatedAt: schema.voter.updatedAt })
+      .select({ id: schema.voter.id, name: schema.voter.nameDisplay })
       .from(schema.voter)
       .where(eq(schema.voter.contestId, contest.id))
       .all();
     const cookies = await getCookies(db, contest.id);
-    const cookieName = new Map(cookies.map((k) => [k.id, k.name]));
+    const byId = new Map(cookies.map((k) => [k.id, { name: k.name, photoUrl: k.photoUrl }]));
+    const newcomerList = cookies.filter((k) => k.grp === "newcomer");
     const votes = voters.length
       ? await db
           .select({ voterId: schema.vote.voterId, cookieId: schema.vote.cookieId, choice: schema.vote.choice })
@@ -312,10 +313,19 @@ export function createApp(deps: Deps) {
     const rows: VoterPicksDto[] = voters
       .map((v) => {
         const mine = votes.filter((x) => x.voterId === v.id);
-        const pick = (ch: Choice) => mine.filter((x) => x.choice === ch).map((x) => cookieName.get(x.cookieId) ?? "?").sort();
-        return { name: v.name ?? "(removed)", updatedAt: v.updatedAt, top: pick("top"), bottom: pick("bottom"), keep: pick("keep"), trash: pick("trash") };
+        const pick = (ch: Choice) =>
+          mine
+            .filter((x) => x.choice === ch)
+            .map((x) => byId.get(x.cookieId) ?? { name: "?", photoUrl: null })
+            .sort((a, b) => a.name.localeCompare(b.name));
+        const choiceOf = new Map(mine.map((x) => [x.cookieId, x.choice]));
+        const newcomers = newcomerList.map((k) => {
+          const ch = choiceOf.get(k.id);
+          return { name: k.name, photoUrl: k.photoUrl, choice: ch === "keep" || ch === "trash" ? ch : null };
+        });
+        return { name: v.name ?? "(removed)", top: pick("top"), bottom: pick("bottom"), newcomers };
       })
-      .sort((a, b) => a.name.localeCompare(b.name) || a.updatedAt.localeCompare(b.updatedAt));
+      .sort((a, b) => a.name.localeCompare(b.name));
     return c.json(rows);
   });
 

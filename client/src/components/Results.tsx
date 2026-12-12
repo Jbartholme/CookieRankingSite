@@ -212,6 +212,9 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             <p className="tally">
               <strong>{results.ballots}</strong> ballot{results.ballots === 1 ? "" : "s"} cast
               {!closed && <span className={`live-dot ${live}`}>{live === "live" ? "Live" : "Updating"}</span>}
+              <a className="votes-link" href="/votes">
+                See who voted for what &rarr;
+              </a>
             </p>
             {results.ballots > 0 && results.ballots < EARLY_RESULTS_UNDER && (
               <p className="notice">
