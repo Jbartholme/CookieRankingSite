@@ -4,6 +4,7 @@ import { sha256Hex } from "./crypto";
 export const LIMITS = {
   ballot: 12, // ballot writes and personal-link claims, per hour
   lookup: 20, // "I already voted" name lookups, per hour
+  run: 300, // Reindeer Run starts, per hour (a family on one Wi-Fi plays a lot)
 } as const;
 export type LimitKind = keyof typeof LIMITS;
 

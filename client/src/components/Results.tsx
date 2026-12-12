@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
 import { DalaHorse, DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
+import { ReindeerRun } from "./ReindeerRun";
 import { useWide } from "./Ballot";
 import { SCANDI_COOKIES, SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
 import { load, save } from "../storage";
@@ -305,6 +306,8 @@ export interface ResultsProps {
 
 export function Results({ contest, results, live, ballots, recoveryLink, onDismissLink, onEdit, onVoteAnother }: ResultsProps) {
   const [copied, setCopied] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const closeGame = useCallback(() => setPlaying(false), []);
   const wide = useWide();
   const closed = (results?.status ?? contest.status) === "closed";
   const v = (id: ListId) => results?.verdicts[id] ?? null;
@@ -387,6 +390,15 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
       <main className="wrap results-wrap" id="main">
         <Achievements contest={contest} ballots={ballots} />
+        <button type="button" className="run-launch no-print" onClick={() => setPlaying(true)}>
+          <span aria-hidden="true">🦌🍪</span>
+          <span>
+            <strong>Play Reindeer Run</strong>
+            <br />
+            <small>A mini game: run, hop and eat every cookie.</small>
+          </span>
+        </button>
+        {playing && <ReindeerRun players={ballots.map((b) => ({ id: b.ballotId, name: b.name }))} onClose={closeGame} />}
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}
         {!wide && hasPanel && (
           ballots.length > 0 ? (

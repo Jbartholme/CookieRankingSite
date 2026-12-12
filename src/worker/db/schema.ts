@@ -113,3 +113,48 @@ export const rateLimit = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.kind, t.ipHash, t.windowStart] })],
 );
+
+// ---- Reindeer Run (the mini game) ----
+// A run is opened by the server when a game starts (so the server owns the start time) and closed once
+// by the finish call, which makes every score single-use and lets the server check it against the clock.
+export const runSession = sqliteTable(
+  "run_session",
+  {
+    id: text("id").primaryKey(),
+    contestId: text("contest_id")
+      .notNull()
+      .references(() => contest.id, { onDelete: "cascade" }),
+    voterId: text("voter_id")
+      .notNull()
+      .references(() => voter.id, { onDelete: "cascade" }),
+    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
+    startedAt: text("started_at").notNull(),
+    finishedAt: text("finished_at"),
+  },
+  (t) => [index("run_session_started_idx").on(t.startedAt)],
+);
+
+// One row per voter per mode: their best cookie count and best distance (from any runs). Names come from the voter row.
+export const runBest = sqliteTable(
+  "run_best",
+  {
+    voterId: text("voter_id")
+      .notNull()
+      .references(() => voter.id, { onDelete: "cascade" }),
+    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
+    contestId: text("contest_id")
+      .notNull()
+      .references(() => contest.id, { onDelete: "cascade" }),
+    bestCookies: integer("best_cookies").notNull().default(0),
+    bestMeters: integer("best_meters").notNull().default(0),
+    // When each best was set: the earlier one wins a tie.
+    cookiesAt: text("cookies_at").notNull(),
+    metersAt: text("meters_at").notNull(),
+    plays: integer("plays").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.voterId, t.mode] }),
+    index("run_best_cookies_idx").on(t.contestId, t.mode, t.bestCookies),
+    index("run_best_meters_idx").on(t.contestId, t.mode, t.bestMeters),
+  ],
+);

@@ -31,6 +31,8 @@ if (!flags.has("yes")) {
 
 d1Exec(target, [
   `DELETE FROM vote WHERE voter_id IN (SELECT id FROM voter WHERE contest_id = ${c});`,
+  `DELETE FROM run_best WHERE contest_id = ${c};`,
+  `DELETE FROM run_session WHERE contest_id = ${c};`,
   `DELETE FROM voter WHERE contest_id = ${c};`,
   `DELETE FROM verdict_cache WHERE contest_id = ${c};`,
   `DELETE FROM result_snapshot WHERE contest_id = ${c};`,

@@ -22,6 +22,20 @@
       "when": 1797101278324,
       "tag": "0002_voter_name_not_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797116082605,
+      "tag": "0003_reindeer_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797116876412,
+      "tag": "0004_run_modes",
+      "breakpoints": true
     }
   ]
 }
