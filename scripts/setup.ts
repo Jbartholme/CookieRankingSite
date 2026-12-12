@@ -32,13 +32,22 @@ const [, viteJs] = bin("vite", "bin/vite.js");
 const { flags } = parseArgs(process.argv.slice(2));
 const contestFile = typeof flags.get("contest") === "string" ? (flags.get("contest") as string) : "contests/2026-christmas.json";
 
+// Wrangler stops to ask questions (e.g. "add this database to your config?") when it thinks a person
+// is typing. On Windows that prompt could hang with no visible question. CI=true makes every wrangler
+// call except login non-interactive: it either does the job or fails with a message.
+const quiet = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
+
 /** Runs wrangler and returns stdout. Throws on a non-zero exit. */
 function wranglerOut(args: string[]): string {
-  return execFileSync(node, [wranglerJs, ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync(node, [wranglerJs, ...args], { cwd: root, env: quiet, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 /** Runs a command with the terminal attached (for prompts and progress). Exits the script if it fails. */
-function run(label: string, args: string[]): void {
-  const r = spawnSync(node, args, { cwd: root, stdio: "inherit" });
+function run(label: string, args: string[], interactive = false): void {
+  const r = spawnSync(node, args, {
+    cwd: root,
+    env: interactive ? process.env : quiet,
+    stdio: [interactive ? "inherit" : "ignore", "inherit", "inherit"],
+  });
   if (r.error) throw r.error;
   if (r.status !== 0) {
     console.error(`\nStopped: "${label}" failed. Fix the error above, then run npm run setup again.`);
@@ -89,7 +98,7 @@ async function main() {
     console.log("Not signed in yet. Wrangler will print a link and a code: open the link, enter the code, approve.");
     // --device prints a link and a code instead of relying on a popup and a localhost callback,
     // which often fails on Windows. Open the link in any signed-in browser and enter the code.
-    run("wrangler login", [wranglerJs, "login", "--device"]);
+    run("wrangler login", [wranglerJs, "login", "--device"], true);
   } else console.log(who.split("\n").find((l) => /logged in/i.test(l)) ?? "Signed in.");
 
   step(2, `D1 database "${DB_NAME}"`);
@@ -101,7 +110,7 @@ async function main() {
     let db = find();
     if (db) console.log("Found the existing database.");
     else {
-      run("wrangler d1 create", [wranglerJs, "d1", "create", DB_NAME, "--location", "wnam"]);
+      run("wrangler d1 create", [wranglerJs, "d1", "create", DB_NAME, "--location", "wnam", "--no-update-config"]);
       db = find();
     }
     if (!db) throw new Error("The database was created but its id could not be read. Paste it into wrangler.jsonc by hand.");
@@ -112,7 +121,7 @@ async function main() {
   step(3, `R2 bucket "${BUCKET}"`);
   const buckets = wranglerOut(["r2", "bucket", "list"]);
   if (new RegExp(`name:\\s+${BUCKET}\\b`).test(buckets)) console.log("Found the existing bucket.");
-  else run("wrangler r2 bucket create", [wranglerJs, "r2", "bucket", "create", BUCKET]);
+  else run("wrangler r2 bucket create", [wranglerJs, "r2", "bucket", "create", BUCKET, "--no-update-config"]);
 
   step(4, "Turnstile (bot check)");
   if (readConfig().includes(TEST_SITE_KEY)) {
