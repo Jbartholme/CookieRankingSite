@@ -272,7 +272,7 @@ export function App() {
         {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
         <a href="/audio/CREDITS.md">Music credits</a>
       </footer>
-      {(view === "ballot" || view === "results") && <SkyChase />}
+      {(view === "ballot" || view === "results") && <SkyChase key={view} />}
       <MusicToggle />
     </>
   );

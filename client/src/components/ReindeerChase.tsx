@@ -160,7 +160,17 @@ export function ReindeerChase() {
     const deerH = DEER_FRAMES[0]!.length;
     const deer = { x: -20, dir: 1, phase: "hidden" as Phase, timer: 1.5, step: 0, coverX: null as number | null };
     // Center x of each piece of scenery, in sprite pixels (recomputed as the strip resizes).
-    const covers = () => SCENERY.map((p) => Math.round(p.at * W) + p.rows[0]!.length / 2);
+    // The snowman wanders: it shuffles toward a random spot, but only while the reindeer isn't
+    // looking its way. The moment the reindeer faces it, it freezes. (Statues game rules.)
+    const snow = { x: Math.round(0.46 * W), target: Math.round(0.46 * W), wait: 2, hop: 0 };
+    const sceneX = (p: (typeof SCENERY)[number]) => (p.rows === SNOWMAN ? Math.round(snow.x) : Math.round(p.at * W));
+    const facingRight = () => (deer.phase === "look" ? deer.dir === -1 : deer.dir === 1);
+    const deerWatching = (x: number) => {
+      if (deer.phase === "hidden" || deer.phase === "cover") return false;
+      const mid = x + SNOWMAN[0]!.length / 2;
+      return facingRight() ? mid > deerCenter() : mid < deerCenter();
+    };
+    const covers = () => SCENERY.map((p) => sceneX(p) + p.rows[0]!.length / 2);
     const cookie = { x: W * 0.6, baseY: 6, t: Math.random() * 10, vx: 6 };
     const crumbs: { x: number; y: number; vy: number; life: number }[] = [];
     const pointer = { x: -999, y: -999 }; // in sprite pixels, relative to the canvas
@@ -184,6 +194,20 @@ export function ReindeerChase() {
 
       // Seen by a nearby pointer?
       if (deer.phase !== "cover" && Math.abs(pointer.x - deerCenter()) < 22 && pointer.y > -10 && pointer.y < H + 10) spot();
+
+      // Snowman: creep while unwatched, freeze while watched.
+      if (deerWatching(snow.x)) {
+        snow.hop = 0;
+      } else if (Math.abs(snow.target - snow.x) < 0.5) {
+        snow.wait -= dt;
+        if (snow.wait <= 0) {
+          snow.target = 4 + Math.random() * Math.max(1, W - 18);
+          snow.wait = 1 + Math.random() * 3;
+        }
+      } else {
+        snow.x += Math.sign(snow.target - snow.x) * Math.min(Math.abs(snow.target - snow.x), 7 * dt);
+        snow.hop += dt * 8;
+      }
 
       deer.timer -= dt;
       const target = cookie.x + 4 - 8;
@@ -280,12 +304,14 @@ export function ReindeerChase() {
         const moving = deer.phase === "sneak" || deer.phase === "flee";
         const frame = DEER_FRAMES[moving ? Math.floor(deer.step) % 2 : 0]!;
         // Looking around = facing away from where it was going.
-        const facingRight = deer.phase === "look" ? deer.dir === -1 : deer.dir === 1;
         const y = groundY - deerH + (deer.phase === "chomp" ? 1 : 0);
-        drawSprite(ctx, frame, deer.x, y, !facingRight);
+        drawSprite(ctx, frame, deer.x, y, !facingRight());
       }
       // Scenery in front of the reindeer, so it can hide behind it.
-      for (const p of SCENERY) drawSprite(ctx, p.rows, Math.round(p.at * W), groundY - p.rows.length + 1, false);
+      for (const p of SCENERY) {
+        const hop = p.rows === SNOWMAN && Math.sin(snow.hop) > 0.6 ? 1 : 0; // little shuffle bounce
+        drawSprite(ctx, p.rows, sceneX(p), groundY - p.rows.length + 1 - hop, false);
+      }
       drawSprite(ctx, COOKIE, cookie.x, cookieY(), false);
       ctx.fillStyle = PALETTE.c!;
       for (const c of crumbs) ctx.fillRect(Math.round(c.x) * PX, Math.round(c.y) * PX, PX, PX);

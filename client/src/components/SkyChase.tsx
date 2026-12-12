@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 
-// Reindeer can fly. Every so often a cookie drifts across the page and a flying reindeer swoops
-// in after it. It all happens on a fixed layer *behind* the page (z-index -1), so cards, the
+// Reindeer can fly. Once the header (and its little reindeer game) scrolls out of view, a cookie
+// pops up somewhere on the page and a flying reindeer swoops after it. Each time it catches one,
+// the cookie vanishes in crumbs and a new one pops up somewhere else. It all happens on a fixed layer *behind* the page (z-index -1), so cards, the
 // ballot and every button sit on top: the chase only shows in the gaps, and ducks behind cards.
 // Point at the reindeer (or tap near it) and it spooks and flies off. Decorative only.
 // Skipped entirely with reduced motion, and paused when the tab is hidden.
@@ -79,25 +80,28 @@ export function SkyChase() {
 
     const DW = 16 * PX; // reindeer size in CSS px
     const DH = 14 * PX;
-    const cookie = { x: 0, y: 0, vx: 0, vy: 0, t: 0, on: false };
-    const deer = { x: -DW, y: 0, vx: 0, vy: 0, phase: "waiting" as Phase, timer: 4 + Math.random() * 6, step: 0 };
+    const CS = 8 * PX; // cookie size
+    const cookie = { x: 0, y: 0, vx: 0, t: 0, on: false, respawn: 0.5, pop: 0 };
+    const deer = { x: -DW, y: 0, vx: 0, vy: 0, phase: "waiting" as Phase, timer: 1.5, step: 0 };
     const crumbs: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
     const pointer = { x: -999, y: -999 };
 
-    const launchCookie = () => {
-      const fromLeft = Math.random() < 0.5;
-      cookie.x = fromLeft ? -40 : W + 40;
-      cookie.y = H * (0.25 + Math.random() * 0.5);
-      cookie.vx = (fromLeft ? 1 : -1) * (28 + Math.random() * 18);
-      cookie.vy = 0;
-      cookie.on = true;
+    // A new cookie pops up somewhere on screen (with a little sparkle) and drifts lazily.
+    const popCookie = () => {
+      cookie.x = W * (0.08 + Math.random() * 0.84) - CS / 2;
+      cookie.y = H * (0.18 + Math.random() * 0.68) - CS / 2;
+      cookie.vx = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10);
       cookie.t = Math.random() * 10;
+      cookie.on = true;
+      cookie.pop = 0.45;
     };
-    const startChase = () => {
-      launchCookie();
-      const fromLeft = cookie.vx > 0; // swoop in behind the cookie
-      deer.x = fromLeft ? -DW - 80 : W + 80;
-      deer.y = cookie.y - 40 - Math.random() * 80;
+    const enter = () => {
+      // Swoop in from the side farther from the pointer.
+      const fromLeft = pointer.x > W / 2 || (pointer.x < 0 && Math.random() < 0.5);
+      deer.x = fromLeft ? -DW - 40 : W + 40;
+      deer.y = H * (0.15 + Math.random() * 0.5);
+      deer.vx = fromLeft ? 60 : -60;
+      deer.vy = 0;
       deer.phase = "chase";
     };
 
@@ -105,9 +109,13 @@ export function SkyChase() {
       deer.step += dt * 8;
       if (cookie.on) {
         cookie.t += dt;
+        cookie.pop = Math.max(0, cookie.pop - dt);
         cookie.x += cookie.vx * dt;
-        cookie.y += Math.sin(cookie.t * 1.3) * 18 * dt;
-        if (cookie.x < -80 || cookie.x > W + 80) cookie.on = false;
+        cookie.y += Math.sin(cookie.t * 1.3) * 14 * dt;
+        if (cookie.x < -CS || cookie.x > W) popCookie();
+      } else {
+        cookie.respawn -= dt;
+        if (cookie.respawn <= 0) popCookie();
       }
       deer.timer -= dt;
       const cx = deer.x + DW / 2;
@@ -115,7 +123,7 @@ export function SkyChase() {
       const near = Math.hypot(pointer.x - cx, pointer.y - cy) < 90;
       switch (deer.phase) {
         case "waiting":
-          if (deer.timer <= 0) startChase();
+          if (deer.timer <= 0) enter();
           break;
         case "chase": {
           if (near) {
@@ -123,36 +131,42 @@ export function SkyChase() {
             deer.timer = 0.5;
             break;
           }
-          if (!cookie.on) {
-            deer.phase = "leave";
-            break;
+          // Steer toward the cookie (or just glide while the next one is about to pop).
+          if (cookie.on) {
+            const tx = cookie.x + CS / 2 - DW / 2;
+            const ty = cookie.y + CS / 2 - DH / 2;
+            deer.vx += (tx - deer.x) * 1.4 * dt;
+            deer.vy += (ty - deer.y) * 1.4 * dt;
+            if (Math.hypot(tx - deer.x, ty - deer.y) < 12) {
+              for (let i = 0; i < 10; i++)
+                crumbs.push({ x: cookie.x + CS / 2, y: cookie.y + CS / 2, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 50, life: 1.2 });
+              cookie.on = false; // nom: gone, and a new one pops up somewhere else shortly
+              cookie.respawn = 1 + Math.random();
+              deer.phase = "chomp";
+              deer.timer = 0.5;
+            }
+          } else {
+            deer.vx *= 1 - 0.8 * dt;
+            deer.vy *= 1 - 0.8 * dt;
           }
-          // Steer toward the cookie with a little lag, bobbing like a gallop.
-          const tx = cookie.x + 16 - DW / 2 - Math.sign(cookie.vx) * 6;
-          const ty = cookie.y + 16 - DH / 2;
-          deer.vx += (tx - deer.x) * 1.2 * dt;
-          deer.vy += (ty - deer.y) * 1.2 * dt;
           const sp = Math.hypot(deer.vx, deer.vy);
-          const max = 95;
+          const max = 110;
           if (sp > max) {
             deer.vx *= max / sp;
             deer.vy *= max / sp;
           }
           deer.x += deer.vx * dt;
           deer.y += (deer.vy + Math.sin(deer.step) * 12) * dt;
-          if (Math.hypot(tx - deer.x, ty - deer.y) < 10) {
-            deer.phase = "chomp";
-            deer.timer = 0.6;
-          }
+          deer.x = Math.min(Math.max(deer.x, -DW), W);
+          deer.y = Math.min(Math.max(deer.y, 0), H - DH);
           break;
         }
         case "chomp":
-          if (deer.timer <= 0) {
-            for (let i = 0; i < 8; i++)
-              crumbs.push({ x: cookie.x + 16, y: cookie.y + 16, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 40, life: 1.2 });
-            cookie.on = false;
-            deer.phase = "leave";
-          }
+          deer.vx *= 1 - 2 * dt;
+          deer.vy *= 1 - 2 * dt;
+          deer.x += deer.vx * dt;
+          deer.y += deer.vy * dt;
+          if (deer.timer <= 0) deer.phase = "chase";
           break;
         case "spooked":
           if (deer.timer <= 0) {
@@ -170,7 +184,7 @@ export function SkyChase() {
           if (deer.x < -DW - 60 || deer.x > W + 60 || deer.y < -DH - 60) {
             deer.phase = "waiting";
             deer.vx = deer.vy = 0;
-            deer.timer = 12 + Math.random() * 18;
+            deer.timer = 5 + Math.random() * 5;
           }
           break;
       }
@@ -185,7 +199,18 @@ export function SkyChase() {
 
     const render = () => {
       ctx.clearRect(0, 0, W, H);
-      if (cookie.on) draw(ctx, COOKIE, cookie.x, cookie.y, false);
+      if (cookie.on) {
+        draw(ctx, COOKIE, cookie.x, cookie.y, false);
+        if (cookie.pop > 0) {
+          // Pop! A ring of sparkles that spreads out as the cookie appears.
+          ctx.fillStyle = PALETTE.y!;
+          const r = (0.45 - cookie.pop) * 90 + 10;
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.fillRect(Math.round(cookie.x + CS / 2 + Math.cos(a) * r), Math.round(cookie.y + CS / 2 + Math.sin(a) * r), PX, PX);
+          }
+        }
+      }
       ctx.fillStyle = PALETTE.c!;
       for (const c of crumbs) ctx.fillRect(Math.round(c.x), Math.round(c.y), PX, PX);
       if (deer.phase !== "waiting") {
@@ -204,8 +229,10 @@ export function SkyChase() {
       render();
       raf = requestAnimationFrame(loop);
     };
+    // Only once the header (with its own reindeer game) has scrolled out of view.
+    let below = false;
     const start = () => {
-      if (raf || document.hidden) return;
+      if (raf || document.hidden || !below) return;
       last = performance.now();
       raf = requestAnimationFrame(loop);
     };
@@ -213,6 +240,23 @@ export function SkyChase() {
       cancelAnimationFrame(raf);
       raf = 0;
     };
+    const band = document.querySelector(".band");
+    const io = new IntersectionObserver(([e]) => {
+      below = !e?.isIntersecting;
+      canvas.classList.toggle("on", below);
+      if (below) {
+        if (deer.phase === "waiting") deer.timer = Math.min(deer.timer, 1.2);
+        start();
+      } else {
+        stop();
+        ctx.clearRect(0, 0, W, H);
+      }
+    });
+    if (band) io.observe(band);
+    else {
+      below = true;
+      canvas.classList.add("on");
+    }
     const onVis = () => (document.hidden ? stop() : start());
     const onMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
@@ -232,6 +276,7 @@ export function SkyChase() {
     start();
     return () => {
       stop();
+      io.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("resize", resize);

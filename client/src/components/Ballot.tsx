@@ -4,7 +4,7 @@ import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
 import { music } from "../audio";
 import { Photo } from "./Photo";
-import { DalaPeek } from "./DalaPeek";
+import { DalaPeek, DalaPopper } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 
 type Tab = "all" | "classic" | "newcomer";
@@ -273,6 +273,7 @@ export function Ballot(props: BallotProps) {
           )}
         </p>
       </main>
+      <DalaPopper />
 
       {wide && !closed && (
         <aside className="side-panel" aria-label="Your ballot">
