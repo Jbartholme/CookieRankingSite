@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 // It flies in front of the cards on a fixed layer that ignores taps (pointer-events: none),
 // so every button underneath still works.
 // Point at the reindeer (or tap near it) and it spooks and flies off. Touch the cookie with the
-// mouse and it bounces away with a little squash. Decorative only.
+// mouse and it bounces off the way it was hit (swipe down, it goes down), with a little squash.
+// Decorative only.
 // Skipped entirely with reduced motion, and paused when the tab is hidden.
 
 const PX = 4;
@@ -86,7 +87,7 @@ export function SkyChase() {
     const cookie = { x: 0, y: 0, vx: 0, vy: 0, drift: 0, t: 0, on: false, respawn: 0.5, pop: 0, squash: 0, cool: 0 };
     const deer = { x: -DW, y: 0, vx: 0, vy: 0, phase: "waiting" as Phase, timer: 1.5, step: 0 };
     const crumbs: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
-    const pointer = { x: -999, y: -999 };
+    const pointer = { x: -999, y: -999, vx: 0, vy: 0, t: 0 };
 
     // A new cookie pops up somewhere on screen (with a little sparkle) and drifts lazily.
     const popCookie = () => {
@@ -119,18 +120,31 @@ export function SkyChase() {
         const hx = cookie.x + CS / 2 - pointer.x;
         const hy = cookie.y + CS / 2 - pointer.y;
         if (cookie.cool === 0 && Math.abs(hx) < CS / 2 + 6 && Math.abs(hy) < CS / 2 + 6) {
-          cookie.vx = (hx >= 0 ? 1 : -1) * (140 + Math.random() * 60);
-          cookie.vy = -260;
+          // It flies off the way it was hit: along the mouse's swipe when it's moving, otherwise
+          // straight away from the pointer. A downward swipe sends it down, an upward one up.
+          const pv = Math.hypot(pointer.vx, pointer.vy);
+          let dx = pv > 60 ? pointer.vx / pv : hx;
+          let dy = pv > 60 ? pointer.vy / pv : hy;
+          const len = Math.hypot(dx, dy) || 1;
+          dx /= len;
+          dy /= len;
+          const speed = 240 + Math.min(pv, 900) * 0.25;
+          cookie.vx = dx * speed;
+          cookie.vy = dy * speed;
           cookie.squash = 0.3;
           cookie.cool = 0.35;
         }
-        cookie.vy = cookie.vy < 0 ? Math.min(0, cookie.vy + 520 * dt) : 0; // rises, then floats again
+        cookie.vy *= 1 - Math.min(1, 2.2 * dt); // slows to a float again
         cookie.vx += (cookie.drift - cookie.vx) * Math.min(1, 1.5 * dt); // eases back to a lazy drift
         cookie.x += cookie.vx * dt;
         cookie.y += cookie.vy * dt + Math.sin(cookie.t * 1.3) * 14 * dt;
+        // Bounce off the top and bottom of the screen instead of leaving it.
         if (cookie.y < 0) {
           cookie.y = 0;
-          cookie.vy = 0;
+          cookie.vy = Math.abs(cookie.vy) * 0.6;
+        } else if (cookie.y > H - CS) {
+          cookie.y = H - CS;
+          cookie.vy = -Math.abs(cookie.vy) * 0.6;
         }
         if (cookie.x < -CS || cookie.x > W) popCookie();
       } else {
@@ -289,6 +303,14 @@ export function SkyChase() {
     }
     const onVis = () => (document.hidden ? stop() : start());
     const onMove = (e: PointerEvent) => {
+      // Track the swipe's velocity (smoothed) so a hit can send the cookie the same way.
+      const now = performance.now();
+      const dts = Math.max(0.008, (now - pointer.t) / 1000);
+      if (pointer.x > -999 && now - pointer.t < 120) {
+        pointer.vx = pointer.vx * 0.5 + ((e.clientX - pointer.x) / dts) * 0.5;
+        pointer.vy = pointer.vy * 0.5 + ((e.clientY - pointer.y) / dts) * 0.5;
+      } else pointer.vx = pointer.vy = 0;
+      pointer.t = now;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
     };
