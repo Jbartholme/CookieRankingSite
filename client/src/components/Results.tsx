@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
+import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
 import { ReindeerChase } from "./ReindeerChase";
@@ -76,14 +76,15 @@ export interface ResultsProps {
   contest: ContestDto;
   results: ResultsDto | null;
   live: "live" | "polling";
-  canEdit: boolean;
+  /** Every ballot cast on this device (a family sharing one phone or tablet). */
+  ballots: MyBallotDto[];
   recoveryLink: string | null;
   onDismissLink: () => void;
-  onChangeVotes: () => void;
+  onEdit: (b: MyBallotDto) => void;
   onVoteAnother: () => void;
 }
 
-export function Results({ contest, results, live, canEdit, recoveryLink, onDismissLink, onChangeVotes, onVoteAnother }: ResultsProps) {
+export function Results({ contest, results, live, ballots, recoveryLink, onDismissLink, onEdit, onVoteAnother }: ResultsProps) {
   const [copied, setCopied] = useState(false);
   const closed = (results?.status ?? contest.status) === "closed";
   const v = (id: ListId) => results?.verdicts[id] ?? null;
@@ -101,10 +102,41 @@ export function Results({ contest, results, live, canEdit, recoveryLink, onDismi
         <ReindeerChase />
       </header>
       <main className="wrap" id="main">
-        {recoveryLink && (
-          <div className="save-link" role="region" aria-label="Save your personal link">
-            <h2>Save your personal link</h2>
-            <p>Use it to change your votes from any device. Anyone with the link can change this ballot until voting closes.</p>
+        {ballots.length > 0 && (
+          <section className="device-ballots" aria-labelledby="device-ballots-h">
+            <h2 id="device-ballots-h">{ballots.length === 1 ? "Your ballot" : "Ballots on this device"}</h2>
+            {!closed && <p className="muted">Tap Edit to change anyone&rsquo;s picks until voting closes. Handy when kids vote on a parent&rsquo;s phone.</p>}
+            <ul>
+              {ballots.map((b) => (
+                <li key={b.ballotId}>
+                  <span className="who">{b.name}</span>
+                  {!closed && (
+                    <button type="button" className="btn" onClick={() => onEdit(b)} aria-label={`Edit ${b.name}'s votes`}>
+                      Edit
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!closed && (
+              <button type="button" className="btn primary add-voter" onClick={onVoteAnother}>
+                + Add another voter on this device
+              </button>
+            )}
+          </section>
+        )}
+        {ballots.length === 0 && !closed && (
+          <div className="actions">
+            <button type="button" className="btn primary" onClick={onVoteAnother}>
+              Vote
+            </button>
+          </div>
+        )}
+
+        {recoveryLink && !closed && (
+          <details className="save-link">
+            <summary>Need to edit the newest ballot from a different phone?</summary>
+            <p>Save this link. Anyone with it can change this ballot until voting closes. On this device you don&rsquo;t need it.</p>
             <div className="row">
               <input type="text" readOnly value={recoveryLink} aria-label="Your personal link" onFocus={(e) => e.currentTarget.select()} />
               <button
@@ -121,23 +153,10 @@ export function Results({ contest, results, live, canEdit, recoveryLink, onDismi
               </button>
             </div>
             <button type="button" className="link" onClick={onDismissLink}>
-              I saved it
+              Hide this
             </button>
-          </div>
+          </details>
         )}
-
-        <div className="actions">
-          {canEdit && !closed && (
-            <button type="button" className="btn primary" onClick={onChangeVotes}>
-              Change my votes
-            </button>
-          )}
-          {!closed && (
-            <button type="button" className="btn" onClick={onVoteAnother}>
-              Vote for someone else on this device
-            </button>
-          )}
-        </div>
 
         {!results ? (
           <p className="muted">Loading results…</p>
