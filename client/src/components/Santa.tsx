@@ -58,7 +58,7 @@ function draw(canvas: HTMLCanvasElement, penOn: boolean) {
   );
 }
 
-const LINE = "Ho ho ho! Checking the list twice...";
+const LINE = "Checking the list twice...";
 
 export function Santa({ reducedMotion }: { reducedMotion: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);

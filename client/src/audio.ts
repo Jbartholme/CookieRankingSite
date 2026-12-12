@@ -163,7 +163,7 @@ class Music {
     for (const delay of [300, 4500]) {
       window.setTimeout(() => {
         if (this.mode !== "santa" || !this.enabled) return;
-        const u = new SpeechSynthesisUtterance("Ho, ho, ho! Merry Christmas!");
+        const u = new SpeechSynthesisUtterance("Ho, ho, ho!");
         if (male) u.voice = male;
         u.pitch = 0.1;
         u.rate = 0.75;
