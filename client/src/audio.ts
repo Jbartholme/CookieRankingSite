@@ -1,4 +1,4 @@
-import { load, prefersReducedMotion, save } from "./storage";
+import { load, save } from "./storage";
 
 // Background music. Browsers block autoplay, so nothing plays until the first tap.
 // One AudioContext lives for the whole single-page session, so music never restarts between screens.
@@ -142,7 +142,9 @@ const O_CHRISTMAS_TREE: Song = {
 const BALLOT_PLAYLIST = [JINGLE_BELLS, HARK_THE_HERALD, DECK_THE_HALLS, JOLLY_OLD_ST_NICHOLAS];
 const RESULTS_PLAYLIST = [WE_WISH_YOU, SILENT_NIGHT, JOY_TO_THE_WORLD, O_CHRISTMAS_TREE];
 
-const STORE = "cookieVote.music";
+// New key (was "cookieVote.music") so everyone starts with music on; turning it off is still remembered.
+const STORE = "cookieVote.musicOn";
+const GESTURES = ["pointerdown", "keydown", "touchend"] as const;
 const GAP_MS = 1000; // quiet gap between songs when the page changes
 const VOLUME = 0.05; // keep it low: background only
 
@@ -170,7 +172,17 @@ class Music {
   enabled: boolean;
 
   constructor() {
-    this.enabled = load<boolean | null>(STORE, null) ?? !prefersReducedMotion();
+    this.enabled = load<boolean | null>(STORE, null) ?? true;
+    // Music is on by default. Browsers block sound until the visitor interacts with the page, so
+    // try straight away (some browsers allow it) and again on the very first tap, click or key.
+    if (typeof window !== "undefined") {
+      const first = () => {
+        this.unlock();
+        if (this.ctx?.state === "running") for (const t of GESTURES) window.removeEventListener(t, first, true);
+      };
+      for (const t of GESTURES) window.addEventListener(t, first, { capture: true, passive: true });
+      window.setTimeout(() => this.enabled && this.unlock(), 0);
+    }
   }
 
   subscribe(fn: () => void) {

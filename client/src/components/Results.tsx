@@ -30,7 +30,7 @@ export function earned(kind: AchievementKind, contest: ContestDto, b: MyBallotDt
 }
 
 /**
- * Secret achievements for the ballots on this device, each shown once per ballot (Close remembers it):
+ * Secret achievements, earned per person from their own ballot. Each shows once per person (Close remembers it):
  * - Frankie's Sprinkle Squad: a sprinkle cookie in Top (or Keep for Cornflake Clusters). Sprinkle burst.
  * - Frankie's Naughty List: a sprinkle cookie in Bottom. A pixel grump peeks over the card.
  * - Scandinavian Lover: every Top pick is a Swedish or Norwegian cookie.
@@ -42,9 +42,11 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
     scandi: load<string[]>(SEEN.scandi, []),
   }));
   const kinds: AchievementKind[] = ["grinch", "sprinkle", "scandi"];
-  const cards = kinds
-    .map((kind) => ({ kind, winners: ballots.filter((b) => !seen[kind].includes(b.ballotId) && earned(kind, contest, b)) }))
-    .filter((c) => c.winners.length > 0);
+  // One card per person per achievement: each voter earns their own from their own picks, so a
+  // household can see several cards and one person can earn more than one.
+  const cards = ballots.flatMap((b) =>
+    kinds.filter((kind) => !seen[kind].includes(b.ballotId) && earned(kind, contest, b)).map((kind) => ({ kind, winners: [b] })),
+  );
   if (cards.length === 0) return null;
   const close = (kind: AchievementKind, ids: string[]) => {
     const next = { ...seen, [kind]: [...seen[kind], ...ids] };
@@ -59,7 +61,7 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
         const many = who.length > 1;
         return (
           <section
-            key={kind}
+            key={`${kind}-${winners[0]!.ballotId}`}
             className={`achievement achievement-${kind}`}
             role="status"
             aria-live="polite"
@@ -222,11 +224,12 @@ function List<T extends Row>({
   return (
     <section className={`list list-${kind}`} aria-label={title}>
       <h3 className="list-title">{title}</h3>
-      {verdict && <p className="verdict">{verdict}</p>}
+      {/* Always three children (title, blurb, body) so Nice and Naughty line up row by row. */}
+      <p className={`verdict${verdict ? "" : " verdict-empty"}`}>{verdict}</p>
       {rows.length === 0 ? (
         <p className="muted">{empty}</p>
       ) : (
-        <>
+        <div className="list-body">
           <ol className="podium">
             {podium.map((r) => (
               <li key={r.id} className={`podium-card${r.rank === 1 ? " winner" : ""}`}>
@@ -258,7 +261,7 @@ function List<T extends Row>({
               ))}
             </ol>
           )}
-        </>
+        </div>
       )}
     </section>
   );
