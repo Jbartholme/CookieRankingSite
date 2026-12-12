@@ -11,6 +11,7 @@ import { Dialog } from "./components/Dialog";
 import { MusicToggle } from "./components/MusicToggle";
 import { Results } from "./components/Results";
 import { Santa } from "./components/Santa";
+import { DalaPeek } from "./components/DalaPeek";
 import { Snow } from "./components/Snow";
 
 // One page, no reloads, so the music never stops between screens.
@@ -109,9 +110,10 @@ export function App() {
     })();
   }, [goResults]);
 
-  // Music: the 8-bit tune on the Santa screen, the main music elsewhere.
+  // Music: the 8-bit tune on the Santa screen, separate carol sets on voting and results.
   useEffect(() => {
-    music.setMode(view === "santa" ? "santa" : "main");
+    music.setMode(view === "santa" ? "santa" : view === "results" ? "results" : "ballot");
+    if (view === "snow") music.snowfall();
   }, [view]);
 
   // ---- Santa screen: Santa dances at least 8 s (1 s with reduced motion), and until results are in ----
@@ -266,6 +268,7 @@ export function App() {
         </Dialog>
       )}
       <footer className="foot">
+        {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
         <a href="/audio/CREDITS.md">Music credits</a>
       </footer>
       <MusicToggle />
