@@ -5,6 +5,7 @@ import { pacificDateTime } from "../time";
 import { music } from "../audio";
 import { Photo } from "./Photo";
 import { DalaPeek, DalaPopper } from "./DalaPeek";
+import { SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
 import { ReindeerChase } from "./ReindeerChase";
 
 type Tab = "all" | "classic" | "newcomer";
@@ -81,7 +82,7 @@ export function Ballot(props: BallotProps) {
     return () => window.clearTimeout(t);
   }, [hint]);
 
-  function toggle(cookie: CookieDto, choice: Choice) {
+  function toggle(cookie: CookieDto, choice: Choice, button?: Element) {
     if (closed) return;
     music.unlock(); // first tap starts the music (browsers block autoplay)
     const next = { ...picks };
@@ -93,6 +94,8 @@ export function Ballot(props: BallotProps) {
         return;
       }
       next[cookie.id] = choice;
+      // Frankie's sprinkle cookies throw sprinkles when picked as a Top favorite.
+      if (choice === "top" && button && SPRINKLE_COOKIES.has(cookie.name)) sprinkleBurst(button);
     }
     props.onPicks(next);
   }
@@ -236,7 +239,7 @@ export function Ballot(props: BallotProps) {
                           aria-pressed={state === meta.a}
                           aria-label={`${meta.aLabel}: ${c.name}`}
                           disabled={closed}
-                          onClick={() => toggle(c, meta.a)}
+                          onClick={(e) => toggle(c, meta.a, e.currentTarget)}
                         >
                           {meta.aLabel}
                         </button>
