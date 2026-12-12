@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CLASSIC_PICKS, type Choice, type ContestDto, type CookieDto } from "../../../src/shared/types";
 import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
@@ -7,6 +7,19 @@ import { Photo } from "./Photo";
 import { ReindeerChase } from "./ReindeerChase";
 
 type Tab = "all" | "classic" | "newcomer";
+
+// Wide screens get the ballot in a sticky side panel; phones get a one-line bar plus a finish sheet.
+const WIDE = "(min-width: 1000px)";
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", fn);
+      return () => m.removeEventListener("change", fn);
+    },
+    () => window.matchMedia(WIDE).matches,
+  );
+}
 
 const GROUPS = {
   classic: { title: "Classics", rule: `Tap Top on ${CLASSIC_PICKS} and Bottom on ${CLASSIC_PICKS}`, a: "top", b: "bottom", aLabel: "Top", bLabel: "Bottom" },
@@ -34,6 +47,8 @@ export function Ballot(props: BallotProps) {
   const [tab, setTab] = useState<Tab>("all");
   const [hint, setHint] = useState<string | null>(null);
   const [zoom, setZoom] = useState<CookieDto | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const wide = useWide();
 
   const classics = useMemo(() => contest.cookies.filter((c) => c.grp === "classic"), [contest]);
   const newcomers = useMemo(() => contest.cookies.filter((c) => c.grp === "newcomer"), [contest]);
@@ -50,6 +65,14 @@ export function Ballot(props: BallotProps) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [zoom]);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
+    document.addEventListener("keydown", onKey);
+    document.getElementById("name")?.focus();
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheet]);
 
   useEffect(() => {
     if (!hint) return;
@@ -85,9 +108,54 @@ export function Ballot(props: BallotProps) {
 
   const groups: ("classic" | "newcomer")[] = tab === "all" ? ["classic", "newcomer"] : [tab];
 
+  const totalNeeded = CLASSIC_PICKS * 2 + newcomers.length;
+  const done = top + bottom + rated;
+  const pct = Math.round((done / Math.max(1, totalNeeded)) * 100);
+  const sendLabel = props.busy ? "Sending…" : props.editingName ? "Save my changes" : "Send my votes";
+
+  const counts = [
+    { label: "Top", n: top, of: CLASSIC_PICKS },
+    { label: "Bottom", n: bottom, of: CLASSIC_PICKS },
+    { label: "Newcomers", n: rated, of: newcomers.length },
+  ];
+  const meter = (
+    <div className="meter" aria-hidden="true">
+      <i style={{ width: `${pct}%` }} />
+    </div>
+  );
+
+  // The name box and Send button. Rendered once: in the side panel (wide) or the finish sheet (phone).
+  const sendForm = (
+    <form
+      className="send-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        music.unlock();
+        if (complete && !nameErr && !props.busy) props.onSend();
+      }}
+    >
+      <input
+        id="name"
+        type="text"
+        placeholder="Your name"
+        autoComplete="name"
+        maxLength={40}
+        aria-label="Your name"
+        value={name}
+        onChange={(e) => props.onName(e.target.value)}
+      />
+      <button className="vote" type="submit" disabled={!complete || !!nameErr || props.busy}>
+        {sendLabel}
+      </button>
+      <p className={`hint${props.error ? " error" : ""}`} role="status" aria-live="polite">
+        {status}
+      </p>
+    </form>
+  );
+
   return (
     <>
-      <header className="band">
+      <header className="band band-wide">
         <div className="band-inner">
           <p className="eyebrow">{contest.title}</p>
           <h1>Pick your favorite Christmas cookies</h1>
@@ -98,6 +166,7 @@ export function Ballot(props: BallotProps) {
         <ReindeerChase />
       </header>
 
+      <div className={`ballot-layout${wide && !closed ? " with-panel" : ""}`}>
       <main className="wrap ballot-wrap" id="main">
         {props.editingName && (
           <div className="notice">
@@ -202,39 +271,70 @@ export function Ballot(props: BallotProps) {
         </p>
       </main>
 
-      {!closed && (
+      {wide && !closed && (
+        <aside className="side-panel" aria-label="Your ballot">
+          <h2>Your ballot</h2>
+          <ul className="counts">
+            {counts.map((c) => (
+              <li key={c.label} className={c.n === c.of ? "done" : ""}>
+                <span>{c.label}</span>
+                <span>
+                  {c.n}/{c.of}
+                  {c.n === c.of ? " ✓" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {meter}
+          {sendForm}
+        </aside>
+      )}
+      </div>
+
+      {!wide && !closed && (
         <div className="bar">
           <div className="bar-inner">
-            <div className="progress" aria-hidden="true">
-              <span className={`chip${top === CLASSIC_PICKS ? " done" : ""}`}>Top {top}/{CLASSIC_PICKS}</span>
-              <span className={`chip${bottom === CLASSIC_PICKS ? " done" : ""}`}>Bottom {bottom}/{CLASSIC_PICKS}</span>
-              <span className={`chip${rated === newcomers.length ? " done" : ""}`}>Newcomers {rated}/{newcomers.length}</span>
+            <div className="bar-progress">
+              <p className="bar-counts">
+                {counts.map((c, k) => (
+                  <span key={c.label} className={c.n === c.of ? "done" : ""}>
+                    {k > 0 && " · "}
+                    {c.label === "Newcomers" ? "New" : c.label} {c.n}/{c.of}
+                    {c.n === c.of ? " ✓" : ""}
+                  </span>
+                ))}
+              </p>
+              {meter}
             </div>
-            <form
-              className="send-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                music.unlock();
-                if (complete && !nameErr && !props.busy) props.onSend();
-              }}
-            >
-              <input
-                id="name"
-                type="text"
-                placeholder="Your name"
-                autoComplete="name"
-                maxLength={40}
-                aria-label="Your name"
-                value={name}
-                onChange={(e) => props.onName(e.target.value)}
-              />
-              <button className="vote" type="submit" disabled={!complete || !!nameErr || props.busy}>
-                {props.busy ? "Sending…" : props.editingName ? "Save my changes" : "Send my votes"}
-              </button>
-            </form>
-            <p className={`hint${props.error ? " error" : ""}`} role="status" aria-live="polite">
-              {status}
+            <button type="button" className={`finish${complete ? " ready" : ""}`} onClick={() => setSheet(true)}>
+              {complete ? "Add name & send" : "Finish"}
+            </button>
+          </div>
+          {hint && (
+            <p className="hint bar-hint" role="status" aria-live="polite">
+              {hint}
             </p>
+          )}
+        </div>
+      )}
+
+      {sheet && !wide && !closed && (
+        <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setSheet(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Finish your ballot">
+            <h2>{complete ? "Last step: your name" : "Almost there"}</h2>
+            <p className="bar-counts">
+              {counts.map((c, k) => (
+                <span key={c.label} className={c.n === c.of ? "done" : ""}>
+                  {k > 0 && " · "}
+                  {c.label} {c.n}/{c.of}
+                  {c.n === c.of ? " ✓" : ""}
+                </span>
+              ))}
+            </p>
+            {sendForm}
+            <button type="button" className="link keep-browsing" onClick={() => setSheet(false)}>
+              Keep browsing
+            </button>
           </div>
         </div>
       )}
