@@ -11,7 +11,7 @@ type Tab = "all" | "classic" | "newcomer";
 
 // Wide screens get the ballot in a sticky side panel; phones get a one-line bar plus a finish sheet.
 const WIDE = "(min-width: 1000px)";
-function useWide(): boolean {
+export function useWide(): boolean {
   return useSyncExternalStore(
     (fn) => {
       const m = window.matchMedia(WIDE);

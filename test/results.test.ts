@@ -29,21 +29,22 @@ describe("classics lists (net score)", () => {
         Date: { top: 0, bottom: 4 }, // net -4
         Elf: { top: 1, bottom: 4 }, // net -3
         Fig: { top: 2, bottom: 2 }, // net 0 -> neither list
-        Ginger: { top: 2, bottom: 0 }, // only 2 mentions -> neither list
+        Ginger: { top: 2, bottom: 0 }, // net 2
       },
       10,
     );
-    expect(r.classics.nice.map((x) => x.name)).toEqual(["Apple", "Berry", "Cocoa"]);
-    expect(r.classics.nice.map((x) => x.rank)).toEqual([1, 2, 3]);
+    expect(r.classics.nice.map((x) => x.name)).toEqual(["Apple", "Berry", "Cocoa", "Ginger"]);
+    expect(r.classics.nice.map((x) => x.rank)).toEqual([1, 2, 3, 4]);
     expect(r.classics.naughty.map((x) => x.name)).toEqual(["Date", "Elf"]);
-    expect(r.classics.middle.map((x) => x.name)).toEqual(["Fig", "Ginger"]);
+    expect(r.classics.middle.map((x) => x.name)).toEqual(["Fig"]);
     expect(r.classics.all.map((x) => x.name)).toEqual(cookies.map((c) => c.name));
   });
 
-  it("requires at least 3 mentions", () => {
-    const r = run(cookies, { Apple: { top: 2 }, Berry: { top: 3 }, Cocoa: { bottom: 2 }, Date: { bottom: 3 } }, 5);
-    expect(r.classics.nice.map((x) => x.name)).toEqual(["Berry"]);
-    expect(r.classics.naughty.map((x) => x.name)).toEqual(["Date"]);
+  it("lists a cookie from its first mention (a handful of ballots still fills both lists)", () => {
+    const r = run(cookies, { Apple: { top: 1 }, Berry: { top: 3 }, Cocoa: { bottom: 1 }, Date: { bottom: 3 } }, 1);
+    expect(r.classics.nice.map((x) => x.name)).toEqual(["Berry", "Apple"]);
+    expect(r.classics.naughty.map((x) => x.name)).toEqual(["Date", "Cocoa"]);
+    expect(r.classics.middle.map((x) => x.name)).toEqual(["Elf", "Fig", "Ginger"]);
   });
 
   it("marks ties with a shared rank number", () => {
@@ -80,6 +81,13 @@ describe("newcomer lists (strict majority)", () => {
     expect(r.newcomers.nice.map((x) => x.name)).toEqual(["Mint", "Orange"]);
     expect(r.newcomers.nice.every((x) => x.rank === 1 && x.tie)).toBe(true);
     expect(r.newcomers.naughty).toHaveLength(2);
+  });
+
+  it("counts only ballots that rated the newcomer (ballots sent before it joined the plate)", () => {
+    // 10 ballots, but only 4 rated Pear: 1 keep, 3 trash -> Naughty, 75% trash.
+    const r = run(cookies, { Orange: { keep: 7, trash: 3 }, Pear: { keep: 1, trash: 3 } }, 10);
+    expect(r.newcomers.naughty.map((x) => x.name)).toEqual(["Pear"]);
+    expect(r.newcomers.naughty[0]!.trashPct).toBeCloseTo(0.75);
   });
 
   it("handles zero ballots", () => {
