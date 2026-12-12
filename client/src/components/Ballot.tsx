@@ -94,8 +94,8 @@ export function Ballot(props: BallotProps) {
         return;
       }
       next[cookie.id] = choice;
-      // Frankie's sprinkle cookies throw sprinkles when picked as a Top favorite.
-      if (choice === "top" && button && SPRINKLE_COOKIES.has(cookie.name)) sprinkleBurst(button);
+      // Frankie's sprinkle cookies throw sprinkles when picked as a favorite (Top or Keep).
+      if ((choice === "top" || choice === "keep") && button && SPRINKLE_COOKIES.has(cookie.name)) sprinkleBurst(button);
     }
     props.onPicks(next);
   }

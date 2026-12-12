@@ -1,9 +1,9 @@
 import { prefersReducedMotion } from "./storage";
 
 // Frankie's sprinkle cookies: the ones she makes with her grandma, covered in sprinkles.
-// Picking one as a Top favorite pops sprinkles out of the button, and having one in your
-// Top 3 unlocks a little achievement from Frankie on the results page.
-export const SPRINKLE_COOKIES = new Set(["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread"]);
+// Picking one as a favorite (Top for a classic, Keep for a newcomer) pops sprinkles out of the
+// button, and a ballot with one picked that way unlocks a little achievement from Frankie.
+export const SPRINKLE_COOKIES = new Set(["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"]);
 
 const COLORS = ["#e63946", "#2a9d8f", "#f4c430", "#457b9d", "#ff7eb6", "#ffffff", "#8ac926"];
 

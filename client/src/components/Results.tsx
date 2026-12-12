@@ -11,13 +11,14 @@ import { load, save } from "../storage";
 const SEEN = "cookieVote.sprinkleAchievement";
 
 /**
- * Secret achievement: a ballot on this device put one of Frankie's sprinkle cookies in its Top 3.
+ * Secret achievement: a ballot on this device picked one of Frankie's sprinkle cookies as a
+ * favorite (in its Top 3, or Keep for Cornflake Clusters).
  * Shows once per ballot (dismissing it remembers that on this device), with a sprinkle burst.
  */
 function SprinkleAchievement({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
   const sprinkleIds = new Set(contest.cookies.filter((k) => SPRINKLE_COOKIES.has(k.name)).map((k) => k.id));
   const [seen, setSeen] = useState<string[]>(() => load<string[]>(SEEN, []));
-  const winners = ballots.filter((b) => !seen.includes(b.ballotId) && Object.entries(b.picks).some(([id, ch]) => ch === "top" && sprinkleIds.has(id)));
+  const winners = ballots.filter((b) => !seen.includes(b.ballotId) && Object.entries(b.picks).some(([id, ch]) => (ch === "top" || ch === "keep") && sprinkleIds.has(id)));
   if (winners.length === 0) return null;
   const who = winners.map((b) => b.name);
   const names = who.length === 1 ? who[0] : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`;
@@ -40,7 +41,7 @@ function SprinkleAchievement({ contest, ballots }: { contest: ContestDto; ballot
         <p className="achievement-kicker">Achievement unlocked</p>
         <h2>Frankie&rsquo;s Sprinkle Squad</h2>
         <p>
-          Congratulations, {names}! You {who.length > 1 ? "each put" : "put"} one of Frankie&rsquo;s favorite cookies in your Top 3.
+          Congratulations, {names}! You {who.length > 1 ? "each picked" : "picked"} one of Frankie&rsquo;s favorite cookies.
         </p>
         <p>
           Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!
