@@ -1,0 +1,348 @@
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { and, eq, inArray, ne } from "drizzle-orm";
+import { z } from "zod";
+import * as schema from "./db/schema";
+import type { AppEnv as AppEnvBase, Deps } from "./env";
+import { CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type MyBallotDto } from "../shared/types";
+import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
+import { randomToken, sha256Hex } from "./lib/crypto";
+import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
+import { hit, ipHash } from "./lib/ratelimit";
+import { cachedResults, notifyRoom, roomFor } from "./lib/service";
+import {
+  newBallotSession,
+  readBallotSession,
+  readViewSession,
+  writeBallotSession,
+  writeViewSession,
+} from "./lib/session";
+import { verifyTurnstile } from "./lib/turnstile";
+import { qrSvg } from "./lib/qr";
+import { securityHeaders } from "./lib/headers";
+
+type AppEnv = AppEnvBase;
+type Ctx = Context<AppEnv>;
+
+// ---- Validation at the boundary (zod) ----
+
+const choiceSchema = z.enum(["top", "bottom", "keep", "trash"]);
+const ballotSchema = z.object({
+  name: z.string().max(200),
+  picks: z.record(z.string().max(64), choiceSchema).refine((p) => Object.keys(p).length <= 200, "Too many picks"),
+  ballotId: z.string().max(64).optional(),
+  turnstileToken: z.string().max(2048).optional(),
+});
+const claimSchema = z.object({ token: z.string().min(10).max(200) });
+const lookupSchema = z.object({ name: z.string().max(200) });
+
+const err = (c: Ctx, status: 400 | 403 | 404 | 409 | 410 | 429 | 503, error: string, message: string) =>
+  c.json({ error, message }, status);
+
+async function readJson<T>(c: Ctx, s: z.ZodType<T>): Promise<T | null> {
+  try {
+    const parsed = s.safeParse(await c.req.json());
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Picks must follow the contest rules exactly:
+ * - Classics: exactly 3 Top and 3 Bottom (a cookie is one or the other, never both); others have no row.
+ * - Newcomers: every newcomer gets exactly one Keep or Trash.
+ * - Every cookie id must belong to this contest.
+ */
+export function validatePicks(
+  picks: Record<string, Choice>,
+  cookies: { id: string; grp: "classic" | "newcomer" }[],
+): string | null {
+  const byId = new Map(cookies.map((c) => [c.id, c.grp]));
+  let top = 0;
+  let bottom = 0;
+  for (const [id, choice] of Object.entries(picks)) {
+    const grp = byId.get(id);
+    if (!grp) return "That ballot includes a cookie that isn't in this contest. Please reload the page.";
+    if (grp === "classic") {
+      if (choice === "top") top++;
+      else if (choice === "bottom") bottom++;
+      else return "Classics take Top or Bottom only.";
+    } else if (choice !== "keep" && choice !== "trash") {
+      return "Newcomers take Keep or Trash only.";
+    }
+  }
+  if (top !== CLASSIC_PICKS || bottom !== CLASSIC_PICKS) return `Pick exactly ${CLASSIC_PICKS} Top and ${CLASSIC_PICKS} Bottom classics.`;
+  const missing = cookies.filter((c) => c.grp === "newcomer" && !picks[c.id]);
+  if (missing.length) return "Please rate every newcomer with Keep or Trash.";
+  return null;
+}
+
+/** May this request see results? A ballot or view cookie for this contest, or voting has closed. */
+async function canSeeResults(c: Ctx, contest: ContestRow): Promise<boolean> {
+  if (!isOpen(contest, c.var.deps.now())) return true;
+  const view = await readViewSession(c);
+  if (view?.c === contest.id) return true;
+  const session = await readBallotSession(c);
+  if (!session) return false;
+  return (await ownedVoterIds(getDb(c.env.DB), contest.id, session.ids)).length > 0;
+}
+
+export function createApp(deps: Deps) {
+  const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    c.set("deps", deps);
+    await next();
+  });
+  app.use("*", securityHeaders());
+  // Same-origin JSON only. 16 KB is plenty for a ballot of ~30 cookies.
+  app.use("/api/*", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "too_large", message: "That request is too big." }, 413) }));
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method === "POST") {
+      // Browsers always send Origin on cross-site POSTs; refuse any that isn't ours.
+      const origin = c.req.header("Origin");
+      if (origin && origin !== new URL(c.req.url).origin) return err(c, 403, "cross_origin", "Requests must come from this site.");
+      if (!(c.req.header("Content-Type") ?? "").includes("application/json")) return err(c, 400, "bad_request", "Send JSON.");
+    }
+    await next();
+  });
+
+  app.onError((e, c) => {
+    console.error(e);
+    return c.json({ error: "server_error", message: "Something went wrong. Please try again." }, 500);
+  });
+
+  // ---- GET /api/contest ----
+  app.get("/api/contest", async (c) => {
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const body: ContestDto = {
+      title: contest.title,
+      slug: contest.slug,
+      closesAt: contest.closesAt,
+      status: isOpen(contest, c.var.deps.now()) ? "open" : "closed",
+      cookies: await getCookies(db, contest.id),
+      musicUrl: contest.musicKey ? `/audio/${contest.musicKey}` : null,
+      turnstileSiteKey: c.env.TURNSTILE_SITE_KEY,
+      publicUrl: c.env.PUBLIC_URL,
+    };
+    c.header("Cache-Control", "no-store");
+    return c.json(body);
+  });
+
+  // ---- POST /api/ballot ----
+  app.post("/api/ballot", async (c) => {
+    const body = await readJson(c, ballotSchema);
+    if (!body) return err(c, 400, "bad_request", "That ballot didn't look right. Please reload and try again.");
+
+    // Bot check first, before touching anything else.
+    const human = await verifyTurnstile(body.turnstileToken, c.env.TURNSTILE_SECRET, c.req.header("CF-Connecting-IP") ?? null, c.var.deps.fetch);
+    if (!human) return err(c, 403, "turnstile", "Please try again.");
+
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const now = c.var.deps.now();
+    if (!isOpen(contest, now)) return err(c, 410, "closed", "Voting has closed. Thanks for playing! The results are public now.");
+
+    const hash = await ipHash(c.req.raw, c.env.IP_SALT);
+    if (!(await hit(c.env.DB, "ballot", hash, now))) {
+      return err(c, 429, "rate_limited", "Too many ballots from this network in the last hour. Please try again a bit later.");
+    }
+
+    const nameError = displayNameError(body.name);
+    if (nameError) return err(c, 400, "bad_name", nameError);
+    const nameDisplay = cleanDisplayName(body.name);
+    const nameNorm = normalizeName(body.name);
+
+    const cookies = await getCookies(db, contest.id);
+    const pickError = validatePicks(body.picks, cookies);
+    if (pickError) return err(c, 400, "bad_picks", pickError);
+
+    const session = (await readBallotSession(c)) ?? newBallotSession();
+    const owned = await ownedVoterIds(db, contest.id, session.ids);
+    const deviceHash = await sha256Hex(session.d);
+    const nowIso = now.toISOString();
+    const nameTaken = (exceptId?: string) =>
+      db
+        .select({ id: schema.voter.id })
+        .from(schema.voter)
+        .where(
+          and(
+            eq(schema.voter.contestId, contest.id),
+            eq(schema.voter.nameNorm, nameNorm),
+            exceptId ? ne(schema.voter.id, exceptId) : undefined,
+          ),
+        )
+        .get();
+    const TAKEN = "That name already voted. Add a last initial, or ask the host.";
+
+    let voterId: string;
+    let recoveryToken: string | undefined;
+    const statements: D1PreparedStatement[] = [];
+
+    if (body.ballotId) {
+      // Update: only a ballot this device owns (from its signed cookie).
+      if (!owned.includes(body.ballotId)) return err(c, 403, "not_yours", "This device can't change that ballot.");
+      if (await nameTaken(body.ballotId)) return err(c, 409, "name_taken", TAKEN);
+      voterId = body.ballotId;
+      statements.push(
+        c.env.DB.prepare(
+          `UPDATE voter SET name_display = ?, name_norm = ?, device_hash = ?, ip_hash = ?, updated_at = ? WHERE id = ?`,
+        ).bind(nameDisplay, nameNorm, deviceHash, hash, nowIso, voterId),
+        c.env.DB.prepare(`DELETE FROM vote WHERE voter_id = ?`).bind(voterId),
+      );
+    } else {
+      if (await nameTaken()) return err(c, 409, "name_taken", TAKEN);
+      if (owned.length >= MAX_BALLOTS_PER_DEVICE) {
+        return err(c, 400, "device_full", `One device can hold up to ${MAX_BALLOTS_PER_DEVICE} ballots. Please use another phone.`);
+      }
+      voterId = crypto.randomUUID();
+      recoveryToken = randomToken(32);
+      statements.push(
+        c.env.DB.prepare(
+          `INSERT INTO voter (id, contest_id, name_display, name_norm, device_hash, ip_hash, recovery_hash, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).bind(voterId, contest.id, nameDisplay, nameNorm, deviceHash, hash, await sha256Hex(recoveryToken), nowIso, nowIso),
+      );
+    }
+    for (const [cookieId, choice] of Object.entries(body.picks)) {
+      statements.push(c.env.DB.prepare(`INSERT INTO vote (voter_id, cookie_id, choice) VALUES (?, ?, ?)`).bind(voterId, cookieId, choice));
+    }
+    statements.push(c.env.DB.prepare(`UPDATE contest SET results_version = results_version + 1 WHERE id = ?`).bind(contest.id));
+
+    try {
+      // D1 runs a batch as one transaction: all of it lands or none of it does.
+      await c.env.DB.batch(statements);
+    } catch (e) {
+      // Two people racing for the same name: the unique index wins.
+      if (String(e).includes("UNIQUE") && String(e).includes("name_norm")) return err(c, 409, "name_taken", TAKEN);
+      throw e;
+    }
+
+    const ids = [voterId, ...owned.filter((i) => i !== voterId)];
+    await writeBallotSession(c, { d: session.d, ids });
+    c.executionCtx.waitUntil(notifyRoom(c.env, contest));
+    return c.json(recoveryToken ? { ok: true, ballotId: voterId, recoveryToken } : { ok: true, ballotId: voterId });
+  });
+
+  // ---- GET /api/ballot/mine ----
+  app.get("/api/ballot/mine", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    const session = await readBallotSession(c);
+    if (!contest || !session) return c.json([]);
+    const ids = await ownedVoterIds(db, contest.id, session.ids);
+    if (!ids.length) return c.json([]);
+    const voters = await db.select().from(schema.voter).where(inArray(schema.voter.id, ids)).all();
+    const votes = await db.select().from(schema.vote).where(inArray(schema.vote.voterId, ids)).all();
+    const out: MyBallotDto[] = ids.map((id) => ({
+      ballotId: id,
+      name: voters.find((v) => v.id === id)?.nameDisplay ?? "",
+      picks: Object.fromEntries(votes.filter((v) => v.voterId === id).map((v) => [v.cookieId, v.choice])),
+    }));
+    return c.json(out);
+  });
+
+  // ---- POST /api/ballot/claim (personal link) ----
+  app.post("/api/ballot/claim", async (c) => {
+    const body = await readJson(c, claimSchema);
+    if (!body) return err(c, 400, "bad_request", "That link doesn't look right.");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const now = c.var.deps.now();
+    if (!(await hit(c.env.DB, "ballot", await ipHash(c.req.raw, c.env.IP_SALT), now))) {
+      return err(c, 429, "rate_limited", "Too many tries from this network. Please wait a bit.");
+    }
+    const found = await db
+      .select({ id: schema.voter.id })
+      .from(schema.voter)
+      .where(and(eq(schema.voter.contestId, contest.id), eq(schema.voter.recoveryHash, await sha256Hex(body.token))))
+      .get();
+    if (!found) return err(c, 404, "not_found", "That personal link doesn't match a ballot.");
+    const session = (await readBallotSession(c)) ?? newBallotSession();
+    const owned = await ownedVoterIds(db, contest.id, session.ids);
+    if (!owned.includes(found.id) && owned.length >= MAX_BALLOTS_PER_DEVICE) {
+      return err(c, 400, "device_full", `One device can hold up to ${MAX_BALLOTS_PER_DEVICE} ballots.`);
+    }
+    await writeBallotSession(c, { d: session.d, ids: [found.id, ...owned.filter((i) => i !== found.id)] });
+    return c.json({ ok: true, ballotId: found.id });
+  });
+
+  // ---- POST /api/results/lookup ("I already voted") ----
+  app.post("/api/results/lookup", async (c) => {
+    const body = await readJson(c, lookupSchema);
+    if (!body) return err(c, 400, "bad_request", "Please enter a name.");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    if (!(await hit(c.env.DB, "lookup", await ipHash(c.req.raw, c.env.IP_SALT), c.var.deps.now()))) {
+      return err(c, 429, "rate_limited", "Too many lookups from this network. Please wait a bit.");
+    }
+    const found = await db
+      .select({ id: schema.voter.id })
+      .from(schema.voter)
+      .where(and(eq(schema.voter.contestId, contest.id), eq(schema.voter.nameNorm, normalizeName(body.name))))
+      .get();
+    if (!found) return err(c, 404, "not_found", "No ballot under that name.");
+    await writeViewSession(c, { c: contest.id });
+    return c.json({ ok: true });
+  });
+
+  // ---- GET /api/results ----
+  app.get("/api/results", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const contest = await getCurrentContest(getDb(c.env.DB));
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    if (!(await canSeeResults(c, contest))) return c.json({ error: "vote_first", message: "Vote first to see the results." }, 403);
+    return c.json(await cachedResults(c.env, contest, c.var.deps.now(), c.executionCtx));
+  });
+
+  // ---- GET /api/live (WebSocket) ----
+  app.get("/api/live", async (c) => {
+    if (c.req.header("Upgrade") !== "websocket") return c.text("Expected WebSocket", 426);
+    const contest = await getCurrentContest(getDb(c.env.DB));
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    // Gate here, before the socket ever reaches the room.
+    if (!(await canSeeResults(c, contest))) return c.json({ error: "vote_first" }, 403);
+    const headers = new Headers(c.req.raw.headers);
+    headers.set("X-Contest-Id", contest.id);
+    return roomFor(c.env, contest).fetch(new Request(c.req.raw.url, { headers }));
+  });
+
+  // ---- QR code for /print, generated here so no outside QR service is ever called ----
+  app.get("/api/qr.svg", (c) => {
+    c.header("Content-Type", "image/svg+xml");
+    c.header("Cache-Control", "public, max-age=300");
+    return c.body(qrSvg(c.env.PUBLIC_URL));
+  });
+
+  // ---- Media from R2. Keys contain a content hash, so they can be cached forever. ----
+  const media = (prefix: string) => async (c: Ctx) => {
+    const key = c.req.path.slice(prefix.length);
+    if (!/^[a-z0-9-]+\/[a-z0-9-]+\.(jpg|mp3)$/i.test(key)) return c.text("Not found", 404);
+    const obj = await c.env.MEDIA.get(key);
+    if (!obj) return c.text("Not found", 404);
+    const headers = new Headers();
+    obj.writeHttpMetadata(headers);
+    headers.set("ETag", obj.httpEtag);
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    return new Response(obj.body, { headers });
+  };
+  app.get("/img/*", media("/img/"));
+  app.get("/audio/*", media("/audio/"));
+
+  app.all("/api/*", (c) => err(c, 404, "not_found", "Not found."));
+
+  // Everything else is the React client (index.html fallback covers /print and /b/<token>).
+  app.all("*", async (c) => {
+    const res = await c.env.ASSETS.fetch(c.req.raw);
+    return new Response(res.body, res);
+  });
+
+  return app;
+}

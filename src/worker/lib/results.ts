@@ -1,0 +1,136 @@
+import { byName } from "../../shared/normalize";
+import type { ClassicRow, CookieDto, ListId, NewcomerRow, ResultsDto } from "../../shared/types";
+
+export interface Tally {
+  top: number;
+  bottom: number;
+  keep: number;
+  trash: number;
+}
+
+export interface ComputeInput {
+  cookies: CookieDto[];
+  tallies: Map<string, Tally>;
+  ballots: number;
+  version: number;
+  status: "open" | "closed";
+  verdicts?: Partial<Record<ListId, string | null>>;
+}
+
+// A cookie needs at least this many Top+Bottom mentions to land on a Classics list,
+// so one lone vote can never decide anything.
+export const MIN_MENTIONS = 3;
+
+const empty: Tally = { top: 0, bottom: 0, keep: 0, trash: 0 };
+
+/**
+ * Assigns shared competition ranks (1, 1, 3) to a list that is already sorted.
+ * `sameKey` says whether two neighbours tie on every ranking criterion except name.
+ */
+function rank<T extends { rank: number | null; tie: boolean }>(rows: T[], sameKey: (a: T, b: T) => boolean): T[] {
+  const out = rows.map((r) => ({ ...r, rank: null as number | null, tie: false }));
+  out.forEach((row, i) => {
+    const prev = out[i - 1];
+    if (prev && sameKey(prev, row)) {
+      row.rank = prev.rank;
+      row.tie = true;
+      prev.tie = true;
+    } else {
+      row.rank = i + 1;
+    }
+  });
+  return out;
+}
+
+export function computeResults(input: ComputeInput): ResultsDto {
+  const { cookies, tallies, ballots } = input;
+
+  // Classics use net score. With ~30 voters each giving only 3 Top and 3 Bottom
+  // across 23 cookies, a "50% of voters" rule could almost never trigger.
+  const classics: ClassicRow[] = cookies
+    .filter((c) => c.grp === "classic")
+    .map((c) => {
+      const t = tallies.get(c.id) ?? empty;
+      return {
+        id: c.id,
+        name: c.name,
+        photoUrl: c.photoUrl,
+        top: t.top,
+        bottom: t.bottom,
+        net: t.top - t.bottom,
+        mentions: t.top + t.bottom,
+        rank: null,
+        tie: false,
+      };
+    })
+    .sort(byName);
+
+  const qualifies = (r: ClassicRow) => r.mentions >= MIN_MENTIONS;
+  const classicNice = rank(
+    classics.filter((r) => qualifies(r) && r.net > 0).sort((a, b) => b.net - a.net || b.top - a.top || byName(a, b)),
+    (a, b) => a.net === b.net && a.top === b.top,
+  );
+  const classicNaughty = rank(
+    classics.filter((r) => qualifies(r) && r.net < 0).sort((a, b) => a.net - b.net || b.bottom - a.bottom || byName(a, b)),
+    (a, b) => a.net === b.net && a.bottom === b.bottom,
+  );
+  const listed = new Set([...classicNice, ...classicNaughty].map((r) => r.id));
+  const classicMiddle = classics.filter((r) => !listed.has(r.id));
+
+  // Newcomers: every voter rates every newcomer, so a simple majority works.
+  const newcomers: NewcomerRow[] = cookies
+    .filter((c) => c.grp === "newcomer")
+    .map((c) => {
+      const t = tallies.get(c.id) ?? empty;
+      return {
+        id: c.id,
+        name: c.name,
+        photoUrl: c.photoUrl,
+        keep: t.keep,
+        trash: t.trash,
+        keepPct: ballots > 0 ? t.keep / ballots : 0,
+        trashPct: ballots > 0 ? t.trash / ballots : 0,
+        rank: null,
+        tie: false,
+      };
+    })
+    .sort(byName);
+
+  // Compare counts, not floats: keep/ballots > 1/2  <=>  2*keep > ballots.
+  // Strictly more than half, so exactly 50% is on neither list, and no cookie can be on both.
+  const newNice = rank(
+    newcomers.filter((r) => 2 * r.keep > ballots).sort((a, b) => b.keep - a.keep || byName(a, b)),
+    (a, b) => a.keep === b.keep,
+  );
+  const newNaughty = rank(
+    newcomers.filter((r) => 2 * r.trash > ballots).sort((a, b) => b.trash - a.trash || byName(a, b)),
+    (a, b) => a.trash === b.trash,
+  );
+  const newListed = new Set([...newNice, ...newNaughty].map((r) => r.id));
+  const newSplit = newcomers.filter((r) => !newListed.has(r.id));
+
+  return {
+    version: input.version,
+    ballots,
+    status: input.status,
+    final: false,
+    classics: { nice: classicNice, naughty: classicNaughty, middle: classicMiddle, all: classics },
+    newcomers: { nice: newNice, naughty: newNaughty, split: newSplit, all: newcomers },
+    verdicts: {
+      classics_nice: input.verdicts?.classics_nice ?? null,
+      classics_naughty: input.verdicts?.classics_naughty ?? null,
+      newcomers_nice: input.verdicts?.newcomers_nice ?? null,
+      newcomers_naughty: input.verdicts?.newcomers_naughty ?? null,
+    },
+  };
+}
+
+/** The cookie names on each list, in rank order. The only thing Santa ever sees. */
+export function listNames(r: ResultsDto): Record<ListId, string[]> {
+  return {
+    classics_nice: r.classics.nice.map((c) => c.name),
+    classics_naughty: r.classics.naughty.map((c) => c.name),
+    newcomers_nice: r.newcomers.nice.map((c) => c.name),
+    newcomers_naughty: r.newcomers.naughty.map((c) => c.name),
+  };
+}

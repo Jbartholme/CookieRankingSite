@@ -1,0 +1,143 @@
+{
+  "slug": "2026-christmas",
+  "title": "Christmas Cookie Vote 2026",
+  "closes_at": "2026-12-27T07:59:59Z",
+  "_closes_at_note": "End of 12/26/2026 Pacific (23:59:59 PST) stored in UTC.",
+  "cookies": [
+    {
+      "key": "krumkake",
+      "grp": "classic",
+      "name": "Krumkake"
+    },
+    {
+      "key": "rosettes",
+      "grp": "classic",
+      "name": "Rosettes"
+    },
+    {
+      "key": "spritz",
+      "grp": "classic",
+      "name": "Spritz"
+    },
+    {
+      "key": "surprise-package",
+      "grp": "classic",
+      "name": "Surprise Package"
+    },
+    {
+      "key": "rock-a-byes",
+      "grp": "classic",
+      "name": "Rock-a-byes"
+    },
+    {
+      "key": "sugar-cutout-cookies",
+      "grp": "classic",
+      "name": "Sugar Cutout Cookies"
+    },
+    {
+      "key": "sandbaskles",
+      "grp": "classic",
+      "name": "Sandbaskles"
+    },
+    {
+      "key": "scotch-shortbread",
+      "grp": "classic",
+      "name": "Scotch Shortbread"
+    },
+    {
+      "key": "sparkling-butter-toffee",
+      "grp": "classic",
+      "name": "Sparkling Butter Toffee"
+    },
+    {
+      "key": "pinwheel",
+      "grp": "classic",
+      "name": "Pinwheel"
+    },
+    {
+      "key": "pecan-balls",
+      "grp": "classic",
+      "name": "Pecan Balls"
+    },
+    {
+      "key": "tassie",
+      "grp": "classic",
+      "name": "Tassie"
+    },
+    {
+      "key": "macaroons",
+      "grp": "classic",
+      "name": "Macaroons"
+    },
+    {
+      "key": "lemon-tea-squares",
+      "grp": "classic",
+      "name": "Lemon Tea Squares"
+    },
+    {
+      "key": "hot-chocolate-pinwheels",
+      "grp": "classic",
+      "name": "Hot Chocolate Pinwheels"
+    },
+    {
+      "key": "fudge-nut-cupcakes",
+      "grp": "classic",
+      "name": "Fudge Nut Cupcakes"
+    },
+    {
+      "key": "gingerbread",
+      "grp": "classic",
+      "name": "Gingerbread"
+    },
+    {
+      "key": "grinch-peppermint",
+      "grp": "classic",
+      "name": "Grinch - Peppermint"
+    },
+    {
+      "key": "oatmeal-scotchies",
+      "grp": "classic",
+      "name": "Oatmeal Scotchies"
+    },
+    {
+      "key": "fudge",
+      "grp": "classic",
+      "name": "Fudge"
+    },
+    {
+      "key": "crystal-butter",
+      "grp": "classic",
+      "name": "Crystal Butter"
+    },
+    {
+      "key": "orange-cranberry-shortbread",
+      "grp": "classic",
+      "name": "Orange Cranberry Shortbread"
+    },
+    {
+      "key": "andes-chip-chocolate",
+      "grp": "classic",
+      "name": "Andes Chip Chocolate"
+    },
+    {
+      "key": "chocolate-orange",
+      "grp": "newcomer",
+      "name": "Chocolate Orange"
+    },
+    {
+      "key": "london-fog",
+      "grp": "newcomer",
+      "name": "London Fog"
+    },
+    {
+      "key": "newcomer-1",
+      "grp": "newcomer",
+      "name": "Newcomer 1"
+    },
+    {
+      "key": "newcomer-2",
+      "grp": "newcomer",
+      "name": "Newcomer 2"
+    }
+  ]
+}
