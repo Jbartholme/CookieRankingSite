@@ -117,12 +117,12 @@ export function App() {
     if (view === "snow") music.snowfall();
   }, [view]);
 
-  // ---- Santa screen: Santa dances at least 8 s (1 s with reduced motion), and until results are in ----
+  // ---- Santa screen: Santa dances at least 4.5 s (1 s with reduced motion), and until results are in ----
   useEffect(() => {
     if (view !== "santa") return;
     let cancelled = false;
     (async () => {
-      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 8000)]);
+      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 4500)]);
       if (cancelled) return;
       if (r) setInitialResults(r);
       setView("results");

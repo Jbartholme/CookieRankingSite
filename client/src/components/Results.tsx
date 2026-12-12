@@ -11,6 +11,26 @@ const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · N
 const newcomerStats = (r: NewcomerRow, kind: "keep" | "trash") =>
   kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · ${pct(r.keepPct)} keep` : `Trash ${r.trash} · Keep ${r.keep} · ${pct(r.trashPct)} trash`;
 
+// A little gold pixel crown with red and green jewels, worn by each list's winner.
+const CROWN = [
+  "y....y....y",
+  "yy..yyy..yy",
+  "yyy.yyy.yyy",
+  "yyyyyyyyyyy",
+  "yrryyggyyrr",
+  "yyyyyyyyyyy",
+];
+const CROWN_COLORS: Record<string, string> = { y: "#f4c430", r: "#c8102e", g: "#2e8b3d" };
+function Crown() {
+  return (
+    <svg className="crown" viewBox="0 0 11 6" width="44" height="24" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      {CROWN.flatMap((row, y) =>
+        [...row].map((c, x) => (CROWN_COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={CROWN_COLORS[c]} /> : null)),
+      )}
+    </svg>
+  );
+}
+
 type Row = { id: string; name: string; photoUrl: string | null; rank: number | null; tie: boolean };
 
 function List<T extends Row>({
@@ -40,7 +60,8 @@ function List<T extends Row>({
         <>
           <ol className="podium">
             {podium.map((r) => (
-              <li key={r.id} className="podium-card">
+              <li key={r.id} className={`podium-card${r.rank === 1 ? " winner" : ""}`}>
+                {r.rank === 1 && <Crown />}
                 <span className="medal" aria-label={`Rank ${r.rank}${r.tie ? ", tie" : ""}`}>
                   {r.rank}
                 </span>

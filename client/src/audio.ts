@@ -5,7 +5,7 @@ import { load, prefersReducedMotion, save } from "./storage";
 //
 // - "ballot" and "results": the host's MP3 from R2 if there is one, as a seamless loop;
 //   otherwise (and if the MP3 fails) synthesized 8-bit public-domain carols, a different set of four per page.
-// - "santa" (loading screen): always the 8-bit tune.
+// - "santa" (loading screen): no music, just an 8-bit "ho ho ho".
 //
 // Every melody below is a public-domain composition; the arrangements are our own.
 
@@ -73,18 +73,18 @@ const JOY_TO_THE_WORLD: Song = {
 };
 
 
-const UP_ON_THE_HOUSETOP: Song = {
-  title: "Up on the Housetop (1864)",
-  bpm: 152,
+const HARK_THE_HERALD: Song = {
+  title: "Hark! The Herald Angels Sing (1840)",
+  bpm: 132,
   notes: [
-    [79, 1], [79, 1], [81, 1], [79, 1], [76, 1], [72, 1], [76, 1], [79, 1],
-    [81, 1], [81, 1], [79, 1], [76, 1], [74, 3], [R, 1],
-    [79, 1], [79, 1], [81, 1], [79, 1], [76, 1], [72, 1], [76, 1], [79, 1],
-    [81, 1], [81, 1], [79, 1], [76, 1], [72, 3], [R, 1],
-    [77, 1], [77, 1], [81, 2], [76, 1], [76, 1], [79, 2],
-    [74, 1], [74, 1], [79, 1], [79, 1], [72, 3], [R, 1],
-    [79, 1], [79, 1], [81, 1], [79, 1], [76, 1], [72, 1], [76, 1], [79, 1],
-    [81, 1], [81, 1], [79, 1], [76, 1], [74, 1], [76, 1], [72, 2], [R, 2],
+    [74, 1], [79, 1], [79, 1.5], [78, 0.5], [79, 1], [83, 1], [83, 1], [81, 1],
+    [86, 1], [86, 1], [86, 1.5], [84, 0.5], [83, 1], [81, 1], [83, 2],
+    [74, 1], [79, 1], [79, 1.5], [78, 0.5], [79, 1], [83, 1], [83, 1], [81, 1],
+    [86, 1], [81, 1], [81, 1.5], [78, 0.5], [78, 1], [76, 1], [74, 2],
+    [86, 1], [86, 1], [86, 1], [79, 1], [84, 1], [83, 1], [83, 2],
+    [86, 1], [86, 1], [86, 1], [79, 1], [84, 1], [83, 1], [83, 2],
+    [88, 1], [88, 1], [88, 1], [86, 1], [84, 1], [83, 1], [84, 2],
+    [81, 1], [83, 0.5], [84, 0.5], [86, 1.5], [79, 0.5], [79, 1], [81, 1], [83, 2], [R, 2],
   ],
 };
 
@@ -103,15 +103,23 @@ const JOLLY_OLD_ST_NICHOLAS: Song = {
   ],
 };
 
-const GOD_REST_YE: Song = {
-  title: "God Rest Ye Merry, Gentlemen (traditional)",
-  bpm: 144,
+// Silent Night is in 6/8, so one "beat" here is an eighth note.
+const SILENT_NIGHT: Song = {
+  title: "Silent Night (1818)",
+  bpm: 200,
   notes: [
-    [76, 1], [76, 1], [83, 1], [83, 1], [81, 1], [79, 1], [78, 1], [76, 1], [74, 1], [76, 1], [78, 1], [79, 1], [81, 1], [83, 3],
-    [76, 1], [76, 1], [83, 1], [83, 1], [81, 1], [79, 1], [78, 1], [76, 1], [74, 1], [76, 1], [78, 1], [79, 1], [81, 1], [83, 3],
-    [83, 1], [84, 1], [81, 1], [83, 1], [84, 1], [86, 1], [88, 1], [83, 1], [81, 1], [79, 1], [76, 1], [78, 1], [79, 1], [81, 2],
-    [79, 1], [81, 1], [83, 2], [84, 1], [83, 1], [81, 1], [79, 1], [78, 1], [76, 2],
-    [79, 0.5], [78, 0.5], [76, 1], [81, 2], [79, 1], [81, 1], [83, 1], [84, 1], [86, 1], [88, 1], [83, 1], [81, 1], [79, 1], [78, 1], [76, 3], [R, 1],
+    [79, 1.5], [81, 0.5], [79, 1], [76, 3],
+    [79, 1.5], [81, 0.5], [79, 1], [76, 3],
+    [86, 2], [86, 1], [83, 3],
+    [84, 2], [84, 1], [79, 3],
+    [81, 2], [81, 1], [84, 1.5], [83, 0.5], [81, 1],
+    [79, 1.5], [81, 0.5], [79, 1], [76, 3],
+    [81, 2], [81, 1], [84, 1.5], [83, 0.5], [81, 1],
+    [79, 1.5], [81, 0.5], [79, 1], [76, 3],
+    [86, 2], [86, 1], [89, 1.5], [86, 0.5], [83, 1],
+    [84, 3], [88, 3],
+    [84, 1], [79, 1], [76, 1], [79, 1.5], [77, 0.5], [74, 1],
+    [72, 6], [R, 3],
   ],
 };
 
@@ -131,9 +139,8 @@ const O_CHRISTMAS_TREE: Song = {
 };
 
 // Voting and results each get their own four carols, so neither page loops the same songs.
-const BALLOT_PLAYLIST = [JINGLE_BELLS, UP_ON_THE_HOUSETOP, DECK_THE_HALLS, JOLLY_OLD_ST_NICHOLAS];
-const RESULTS_PLAYLIST = [WE_WISH_YOU, O_CHRISTMAS_TREE, JOY_TO_THE_WORLD, GOD_REST_YE];
-const SANTA_SONG: Song = { ...JINGLE_BELLS, bpm: 200 };
+const BALLOT_PLAYLIST = [JINGLE_BELLS, HARK_THE_HERALD, DECK_THE_HALLS, JOLLY_OLD_ST_NICHOLAS];
+const RESULTS_PLAYLIST = [WE_WISH_YOU, SILENT_NIGHT, JOY_TO_THE_WORLD, O_CHRISTMAS_TREE];
 
 const STORE = "cookieVote.music";
 const GAP_MS = 1000; // quiet gap between songs when the page changes
@@ -199,7 +206,6 @@ class Music {
     this.unlock();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.enabled ? VOLUME : 0, this.ctx.currentTime, 0.05);
     if (this.trackEl) this.trackEl.muted = !this.enabled;
-    if (!this.enabled) window.speechSynthesis?.cancel();
     this.apply();
     this.emit();
   }
@@ -214,36 +220,14 @@ class Music {
     if (this.gapTimer !== null) window.clearTimeout(this.gapTimer);
     this.stopTrack();
     this.stopSynth();
-    this.gapTimer = window.setTimeout(() => {
-      this.gapTimer = null;
-      this.apply();
-    }, GAP_MS);
-    if (mode === "santa") this.hoHoHo();
-    else window.speechSynthesis?.cancel();
-  }
-
-  /**
-   * Santa says "Ho ho ho!" when his screen opens, then again a few seconds in.
-   * Uses the browser's built-in voice (deep and slow); quietly does nothing where speech isn't available.
-   */
-  private hoHoHo() {
-    if (!this.enabled || !this.ctx) return;
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const voices = synth.getVoices();
-    const male = voices.find((v) => /en/i.test(v.lang) && /male|david|daniel|alex|fred|guy|george/i.test(v.name) && !/female/i.test(v.name));
-    for (const delay of [300, 4500]) {
-      window.setTimeout(() => {
-        if (this.mode !== "santa" || !this.enabled) return;
-        const u = new SpeechSynthesisUtterance("Ho, ho, ho!");
-        if (male) u.voice = male;
-        u.pitch = 0.1;
-        u.rate = 0.75;
-        u.volume = 1;
-        synth.speak(u);
-      }, delay);
-    }
+    this.gapTimer = null;
+    // Santa's "ho ho ho" starts right away (his screen is short); page music waits a beat.
+    if (mode === "santa") this.apply();
+    else
+      this.gapTimer = window.setTimeout(() => {
+        this.gapTimer = null;
+        this.apply();
+      }, GAP_MS);
   }
 
   private currentSong(): Song {
@@ -251,7 +235,7 @@ class Music {
       const list = this.mode === "ballot" ? BALLOT_PLAYLIST : RESULTS_PLAYLIST;
       return list[this.songIndex[this.mode] % list.length]!;
     }
-    return SANTA_SONG;
+    return JINGLE_BELLS;
   }
 
   private useTrack() {
@@ -264,6 +248,9 @@ class Music {
     if (playing && this.useTrack()) {
       this.stopSynth();
       this.playTrack();
+    } else if (playing && this.mode === "santa") {
+      this.stopTrack();
+      this.startHoHoHo();
     } else if (playing) {
       this.stopTrack();
       this.startSynth(this.currentSong());
@@ -302,6 +289,63 @@ class Music {
     }
     this.trackEl.muted = !this.enabled;
     void this.trackEl.play().catch(() => undefined);
+  }
+
+  /**
+   * Santa screen: no music, just an 8-bit "Ho, ho, ho!" on a loop. Each "ho" is a breathy
+   * noise puff (the "h") into a low square-wave "oh" that slides down in pitch, like a chiptune laugh.
+   */
+  private startHoHoHo() {
+    if (!this.ctx || !this.master) return;
+    this.stopSynth();
+    this.bus = this.ctx.createGain();
+    this.bus.gain.value = 2.2; // the master volume is set for quiet background music; Santa is the star here
+    this.bus.connect(this.master);
+    const laugh = () => {
+      const t = this.ctx!.currentTime + 0.05;
+      [0, 0.32, 0.64].forEach((d, i) => this.ho(t + d, i === 2 ? 0.42 : 0.24, 1 - i * 0.06));
+    };
+    laugh();
+    this.timer = window.setInterval(laugh, 1700);
+  }
+
+  private ho(at: number, dur: number, pitch: number) {
+    const ctx = this.ctx!;
+    if (!this.bus) return;
+    // "h": a tiny burst of filtered noise.
+    if (!this.noise) {
+      const len = Math.floor(ctx.sampleRate * 0.25);
+      this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const n = ctx.createBufferSource();
+    n.buffer = this.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1400;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.25, at);
+    ng.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
+    n.connect(bp).connect(ng).connect(this.bus);
+    n.start(at);
+    n.stop(at + 0.07);
+    // "oh": square wave sliding down, through a low-pass so it sounds round, not buzzy.
+    const osc = ctx.createOscillator();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(220 * pitch, at + 0.03);
+    osc.frequency.exponentialRampToValueAtTime(150 * pitch, at + 0.03 + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 900;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at + 0.03);
+    g.gain.linearRampToValueAtTime(0.9, at + 0.05);
+    g.gain.setValueAtTime(0.9, at + 0.03 + dur * 0.6);
+    g.gain.linearRampToValueAtTime(0, at + 0.03 + dur);
+    osc.connect(lp).connect(g).connect(this.bus);
+    osc.start(at + 0.03);
+    osc.stop(at + 0.04 + dur);
   }
 
   private startSynth(song: Song) {
