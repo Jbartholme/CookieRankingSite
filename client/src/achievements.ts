@@ -19,6 +19,8 @@ export interface Achievement {
   title: string;
   message: string;
   icon: string; // emoji, or "dala" / "coal" for the pixel art badges
+  more?: string; // an optional second paragraph
+  sign?: string; // an optional sign-off line
   test: (s: { top: Set<string>; bottom: Set<string>; kept: number; trashed: number }) => boolean;
 }
 
@@ -37,9 +39,12 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "frankie",
     side: "top",
-    title: "Frankie Approved",
+    title: "Frankie\u2019s Sprinkle Squad",
     icon: "🏆",
-    message: "Excellent taste. Frankie has reviewed your ballot and will allow you to stay for Christmas.",
+    // Frankie's original card, kept by request ({name} is filled in with the voter's name).
+    message: "Congratulations, {name}! You picked one of Frankie\u2019s favorite cookies.",
+    more: "Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!",
+    sign: "Love, Frankie",
     test: (s) => count(s.top, FRANKIE_FAVORITES) >= 1,
   },
   {

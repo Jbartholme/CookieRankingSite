@@ -14,7 +14,7 @@ const ballot = (picks: Record<string, Choice>) => ({ ballotId: "b", name: "Test"
 const ids = (picks: Record<string, Choice>) => earnedBy(contest, ballot(picks)).map((a) => a.id);
 
 describe("achievements", () => {
-  it("Top side: Dala Horse, Frankie Approved, Butter Believer from one Scandinavian, buttery Top", () => {
+  it("Top side: Dala Horse, Sprinkle Squad, Butter Believer from one Scandinavian, buttery Top", () => {
     expect(ids({ Krumkake: "top", Rosettes: "top", Spritz: "top", Sandbakkels: "top", "Scotch Shortbread": "top" })).toEqual(
       expect.arrayContaining(["dala", "frankie", "butter"]),
     );

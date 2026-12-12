@@ -11,7 +11,7 @@ import { earnedBy } from "../achievements";
 import { load, save } from "../storage";
 
 // Achievements already minimized on this device, as "<achievementId>:<ballotId>". The three
-// earlier achievements map onto their replacements, so anyone who closed one keeps it closed.
+// earlier achievements map onto these (Sprinkle Squad keeps its id "frankie"), so anyone who closed one keeps it closed.
 const SEEN = "cookieVote.achievementsSeen";
 function loadSeen(): string[] {
   const seen = load<string[]>(SEEN, []);
@@ -32,7 +32,7 @@ function Badge({ icon, size }: { icon: string; size: "card" | "chip" }) {
 
 /**
  * Secret achievements (definitions in achievements.ts), earned per person from their own ballot.
- * A new one opens as a full card; Minimize folds it into a chip that reopens it. Frankie Approved
+ * A new one opens as a full card; Minimize folds it into a chip that reopens it. Sprinkle Squad
  * throws sprinkles, and a pixel grump peeks over Heart Two Sizes Too Small.
  */
 function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
@@ -104,7 +104,9 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
               Achievement unlocked · {b.name} · {a.side === "top" ? "Top" : "Bottom"}
             </p>
             <h2>{a.title}</h2>
-            <p>{a.message}</p>
+            <p>{a.message.replace("{name}", b.name)}</p>
+            {a.more && <p>{a.more}</p>}
+            {a.sign && <p className="sign">{a.sign}</p>}
           </div>
           <button type="button" className="link achievement-close" onClick={() => minimize(key)}>
             Minimize
