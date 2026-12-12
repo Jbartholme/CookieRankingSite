@@ -600,3 +600,15 @@ html.printing body { background: #fff; color: #000; }
   80% { transform: translateY(0) scale(1.03, 0.97); }
   100% { transform: translateY(0) scale(1, 1); }
 }
+
+/* Reindeer Run mini game (ReindeerRun.tsx): full-screen overlay, pixel canvas scaled up crisp. */
+.run-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(5, 8, 30, 0.88); display: flex; align-items: center; justify-content: center; padding: 8px; touch-action: none; }
+.run-box { display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: 100%; }
+.run-canvas { display: block; height: min(calc(100vh - 150px), 640px); max-width: calc(100vw - 16px); aspect-ratio: 2 / 3; image-rendering: pixelated; border: 4px solid #ffd34d; border-radius: 4px; background: #0b1030; touch-action: none; }
+.run-pad { display: flex; gap: 10px; }
+.run-pad button { width: 64px; height: 48px; font-size: 22px; border: 3px solid #ffd34d; background: #1d5a28; color: #fff; border-radius: 6px; cursor: pointer; }
+.run-pad button:active { background: #2f8a40; }
+.run-close { background: none; border: 0; color: #c9d6e6; text-decoration: underline; cursor: pointer; font: inherit; }
+.run-launch { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 3px solid #1d5a28; background: #fffbe8; border-radius: 6px; font: inherit; cursor: pointer; text-align: left; width: 100%; }
+.run-launch strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.run-launch:hover { background: #fff3c2; }
