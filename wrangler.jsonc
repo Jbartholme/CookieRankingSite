@@ -1,0 +1,64 @@
+// Cookie Vote Worker. Its own D1 database, R2 bucket and Durable Object.
+// It must never point at the Kyn Grove calendar database or tables.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cookie-vote",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // The built React client. run_worker_first sends every request through the
+  // Worker so the security headers (CSP and friends) land on HTML too.
+  // Unknown paths such as /print and /b/<token> fall back to index.html.
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+
+  // Same account and zone as the calendar. The workers.dev address stays on as a fallback.
+  "routes": [{ "pattern": "cookies.kyngrove.com", "custom_domain": true }],
+  "workers_dev": true,
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cookie-vote",
+      // Paste the id printed by `npx wrangler d1 create cookie-vote` here.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Cookie photos and the music file. Swappable without a redeploy.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cookie-vote-photos" }],
+
+  // Live results over WebSockets, one room per contest.
+  "durable_objects": {
+    "bindings": [{ "name": "RESULTS_ROOM", "class_name": "ResultsRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ResultsRoom"] }],
+
+  // Santa's verdict. The model name lives in vars.VERDICT_MODEL so it is easy to swap.
+  "ai": { "binding": "AI", "remote": true },
+
+  // Hourly closing job (UTC). Idempotent: closes voting results and runs the 30-day cleanup.
+  "triggers": { "crons": ["0 * * * *"] },
+
+  "vars": {
+    // Replace with the real Turnstile site key from the dashboard before deploy.
+    // This is Cloudflare's documented "always passes, invisible" test key.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB",
+    // The address the printed QR code points to. Switch to the workers.dev
+    // address if the custom domain is not ready.
+    "PUBLIC_URL": "https://cookies.kyngrove.com",
+    // A small instruction-tuned model from the Workers AI catalog.
+    "VERDICT_MODEL": "@cf/meta/llama-3.2-3b-instruct",
+    // "0" turns Santa's verdict off (no model calls). Local dev sets this to "0" in .dev.vars.
+    "VERDICTS_ENABLED": "1",
+    // "1" only if Web Analytics needs the JS beacon (adds its hosts to the CSP).
+    "WEB_ANALYTICS_BEACON": "0"
+  },
+
+  "observability": { "enabled": true }
+}

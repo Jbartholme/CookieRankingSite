@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+COOKIE_SECRET=local-dev-secret-change-me-0123456789abcdef
+IP_SALT=local-dev-salt
+# Cloudflare's documented always-pass test secret. Accepts the dummy token locally.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Keep Santa's verdict off locally: local dev would call the real Workers AI on the host's account.
+VERDICTS_ENABLED=0
+PUBLIC_URL=http://localhost:8787

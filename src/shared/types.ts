@@ -1,0 +1,68 @@
+// Types shared by the Worker and the React client. Totals only: no voter or baker names.
+
+export type Group = "classic" | "newcomer";
+export type Choice = "top" | "bottom" | "keep" | "trash";
+export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";
+export const LIST_IDS: ListId[] = ["classics_nice", "classics_naughty", "newcomers_nice", "newcomers_naughty"];
+
+export const CLASSIC_PICKS = 3; // exactly 3 Top and 3 Bottom
+export const MAX_BALLOTS_PER_DEVICE = 10;
+export const EARLY_RESULTS_UNDER = 10;
+
+export interface CookieDto {
+  id: string;
+  grp: Group;
+  name: string;
+  photoUrl: string | null;
+}
+
+export interface ContestDto {
+  title: string;
+  slug: string;
+  closesAt: string;
+  status: "open" | "closed";
+  cookies: CookieDto[];
+  musicUrl: string | null;
+  turnstileSiteKey: string;
+  publicUrl: string;
+}
+
+export interface ClassicRow {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  top: number;
+  bottom: number;
+  net: number;
+  mentions: number;
+  rank: number | null;
+  tie: boolean;
+}
+
+export interface NewcomerRow {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  keep: number;
+  trash: number;
+  keepPct: number;
+  trashPct: number;
+  rank: number | null;
+  tie: boolean;
+}
+
+export interface ResultsDto {
+  version: number;
+  ballots: number;
+  status: "open" | "closed";
+  final: boolean; // true when served from the frozen snapshot
+  classics: { nice: ClassicRow[]; naughty: ClassicRow[]; middle: ClassicRow[]; all: ClassicRow[] };
+  newcomers: { nice: NewcomerRow[]; naughty: NewcomerRow[]; split: NewcomerRow[]; all: NewcomerRow[] };
+  verdicts: Record<ListId, string | null>;
+}
+
+export interface MyBallotDto {
+  ballotId: string;
+  name: string;
+  picks: Record<string, Choice>;
+}
