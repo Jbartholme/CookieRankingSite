@@ -502,9 +502,9 @@ html.printing body { background: #fff; color: #000; }
 .device-compact .device-ballots h2 { display: none; }
 
 
-/* Flying reindeer layer (SkyChase.tsx): fixed behind the page, only once the header has scrolled away. */
-.sky-chase { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; image-rendering: pixelated; opacity: 0; transition: opacity 0.4s; }
-.sky-chase.on { opacity: 0.9; }
+/* Flying reindeer layer (SkyChase.tsx): in front of the cards (under the phone bar and dialogs), never takes taps, only once the header has scrolled away. */
+.sky-chase { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; image-rendering: pixelated; opacity: 0; transition: opacity 0.4s; }
+.sky-chase.on { opacity: 1; }
 @media print { .sky-chase { display: none; } }
 /* A Dala horse popping up from the bottom of a cookie photo (DalaPopper). Positioned by JS. */
 .dala-pop { position: absolute; top: 0; left: 0; width: 48px; height: 37px; pointer-events: none; z-index: 2; }
