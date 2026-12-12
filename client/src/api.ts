@@ -35,7 +35,7 @@ export const api = {
     call<{ ok: true; ballotId: string; recoveryToken?: string }>("POST", "/api/ballot", body),
   claim: (token: string) => call<{ ok: true; ballotId: string }>("POST", "/api/ballot/claim", { token }),
   lookup: (name: string) => call<{ ok: true }>("POST", "/api/results/lookup", { name }),
-  runStart: (ballotId: string) => call<{ ok: true; runId: string }>("POST", "/api/run/start", { ballotId }),
+  runStart: (ballotId: string, mode: "beginner" | "normal") => call<{ ok: true; runId: string }>("POST", "/api/run/start", { ballotId, mode }),
   runFinish: (runId: string, cookies: number, meters: number) => call<RunFinishDto>("POST", "/api/run/finish", { runId, cookies, meters }),
   runBoard: () => call<RunBoardDto>("GET", "/api/run/leaderboard"),
   votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),

@@ -604,7 +604,7 @@ html.printing body { background: #fff; color: #000; }
 /* Reindeer Run mini game (ReindeerRun.tsx): full-screen overlay, pixel canvas scaled up crisp. */
 .run-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(5, 8, 30, 0.88); display: flex; align-items: center; justify-content: center; padding: 8px; touch-action: none; }
 .run-box { display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: 100%; }
-.run-canvas { display: block; height: min(calc(100dvh - 190px), 640px); max-width: calc(100vw - 16px); aspect-ratio: 2 / 3; image-rendering: pixelated; border: 4px solid #ffd34d; border-radius: 4px; background: #0b1030; touch-action: none; }
+.run-canvas { display: block; height: min(calc(100dvh - 235px), 640px); max-width: calc(100vw - 16px); aspect-ratio: 2 / 3; image-rendering: pixelated; border: 4px solid #ffd34d; border-radius: 4px; background: #0b1030; touch-action: none; }
 .run-pad { display: flex; gap: 10px; }
 .run-pad button { width: 64px; height: 48px; font-size: 22px; border: 3px solid #ffd34d; background: #1d5a28; color: #fff; border-radius: 6px; cursor: pointer; }
 .run-pad button:active { background: #2f8a40; }
@@ -633,3 +633,9 @@ html.printing body { background: #fff; color: #000; }
 .run-board .rank { text-align: center; color: #c9d6e6; }
 .run-board .val { font-variant-numeric: tabular-nums; color: #ffd34d; }
 .run-board .muted, .run-board-foot { color: #c9d6e6; text-align: center; margin: 8px 0 0; }
+.run-modes { display: flex; gap: 8px; width: 100%; }
+.run-modes button { flex: 1; font: inherit; font-weight: 700; background: #26305f; color: #fff; border: 3px solid transparent; border-radius: 6px; padding: 4px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.run-modes button small { font-weight: 400; font-size: 11px; color: #c9d6e6; }
+.run-modes button[aria-pressed="true"] { border-color: #ffd34d; background: #1d5a28; }
+.run-modes button:disabled:not([aria-pressed="true"]) { opacity: 0.45; }
+.run-tabs-mode button { font-weight: 700; }

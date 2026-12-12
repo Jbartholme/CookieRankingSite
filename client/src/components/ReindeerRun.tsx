@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RunBoardDto, RunFinishDto } from "../../../src/shared/types";
+import { RUN_SPEED, type RunMode } from "../../../src/shared/run";
 import { api, ApiError } from "../api";
+import { load, save as saveLocal } from "../storage";
 
 // "Reindeer Run": a little 8-bit endless runner, a bit like Temple Run. You see the reindeer from behind
 // as it gallops down a snowy trail toward the horizon. Swipe or use the arrow keys to change between three
-// lanes, hop over snow drifts, dodge pine trees and eat every cookie. Three lives.
+// lanes, hop over snow drifts, dodge pine trees and eat every cookie. Two modes: Beginner (slow, five lives, lots of power-ups, for little kids) and Normal (fast, three lives, gets harder).
 // Special cookies give kid-friendly power-ups: Milk Magnet, Peppermint Shield, Sprinkle Star, Gingerbread Heart.
 // Scores go to a shared leaderboard (most cookies, farthest run) under the voter's name. The server
 // opens each run and checks the finished score against its own clock (see src/shared/run.ts).
@@ -85,12 +87,32 @@ interface Ent {
   high?: boolean; // floating cookie: only reachable while jumping
   gone?: boolean;
 }
-const POWER_INFO: Record<Power, { name: string; color: string; secs: number }> = {
-  milk: { name: "MILK MAGNET!", color: "#8fd3ff", secs: 8 },
-  mint: { name: "PEPPERMINT SHIELD!", color: "#ff5a76", secs: 10 },
-  star: { name: "SPRINKLE STAR!", color: "#ffd34d", secs: 6 },
-  gheart: { name: "+1 HEART!", color: "#ff5a76", secs: 0 },
+const POWER_INFO: Record<Power, { name: string; color: string }> = {
+  milk: { name: "MILK MAGNET!", color: "#8fd3ff" },
+  mint: { name: "PEPPERMINT SHIELD!", color: "#ff5a76" },
+  star: { name: "SPRINKLE STAR!", color: "#ffd34d" },
+  gheart: { name: "+1 HEART!", color: "#ff5a76" },
 };
+
+// Difficulty knobs that only the game needs (speeds live in the shared rules so the server can check them).
+interface Cfg {
+  lives: number;
+  hitW: number; // how close in lane an obstacle must be to hit you
+  cookieW: number; // how close a cookie must be to be eaten
+  driftJy: number; // how high you must be to hop a drift
+  invuln: number; // seconds of safety after a hit
+  powerForce: number; // a power-up is guaranteed every this many patterns
+  powerAfter: number; // ...and may come after this many, with this chance
+  powerChance: number;
+  milk: number;
+  mint: number;
+  star: number;
+}
+const CFG: Record<RunMode, Cfg> = {
+  beginner: { lives: 5, hitW: 0.45, cookieW: 0.85, driftJy: 0.25, invuln: 2.4, powerForce: 4, powerAfter: 2, powerChance: 0.35, milk: 12, mint: 15, star: 10 },
+  normal: { lives: 3, hitW: 0.62, cookieW: 0.62, driftJy: 0.45, invuln: 1.4, powerForce: 7, powerAfter: 3, powerChance: 0.15, milk: 8, mint: 10, star: 6 },
+};
+const MODE_KEY = "cookieVote.runMode";
 
 // Tiny beeps from our own audio context (made on the first tap). Quiet, and never throws.
 function makeSfx() {
@@ -150,6 +172,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
   const inputRef = useRef<{ move: (d: -1 | 1) => void; jump: () => void; start: () => void }>({ move: () => undefined, jump: () => undefined, start: () => undefined });
   const [phase, setPhase] = useState<Phase>("ready");
   const [playerId, setPlayerId] = useState<string>(players[0]?.id ?? "");
+  const [mode, setMode] = useState<RunMode>(() => (load<string>(MODE_KEY, "beginner") === "normal" ? "normal" : "beginner"));
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [board, setBoard] = useState<RunBoardDto | null>(null);
   const [boardError, setBoardError] = useState(false);
@@ -160,6 +183,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
   useEffect(() => {
     playerRef.current = playerId;
   }, [playerId]);
+  const modeRef = useRef(mode);
   const recordRef = useRef({ cookies: 0, meters: 0 });
   const runIdRef = useRef<Promise<string | null>>(Promise.resolve(null));
   const lastRun = useRef<{ cookies: number; meters: number }>({ cookies: 0, meters: 0 });
@@ -167,8 +191,16 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
   const applyBoard = useCallback((b: RunBoardDto) => {
     setBoard(b);
     setBoardError(false);
-    recordRef.current = { cookies: b.cookies[0]?.value ?? 0, meters: b.meters[0]?.value ?? 0 };
   }, []);
+  useEffect(() => {
+    modeRef.current = mode;
+    const m = board?.[mode];
+    recordRef.current = { cookies: m?.cookies[0]?.value ?? 0, meters: m?.meters[0]?.value ?? 0 };
+  }, [mode, board]);
+  const pickMode = (m: RunMode) => {
+    setMode(m);
+    saveLocal(MODE_KEY, m);
+  };
   const loadBoard = useCallback(async () => {
     try {
       applyBoard(await api.runBoard());
@@ -216,7 +248,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
         setOutcome(null);
         setShowBoard(false);
         const id = playerRef.current;
-        runIdRef.current = id ? api.runStart(id).then((r) => r.runId).catch(() => null) : Promise.resolve(null);
+        runIdRef.current = id ? api.runStart(id, modeRef.current).then((r) => r.runId).catch(() => null) : Promise.resolve(null);
       },
       onOver: (cookies, meters) => {
         lastRun.current = { cookies, meters };
@@ -244,10 +276,12 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     let jy = 0; // jump height 0..1
     let vy = 0;
     let jumpBuf = 0; // a hop pressed just before landing still counts
-    let lives = 3;
+    let cfg = CFG[modeRef.current];
+    let runMode: RunMode = modeRef.current;
+    let lives = cfg.lives;
     let cookies = 0;
     let meters = 0;
-    let speed = 9;
+    let speed = RUN_SPEED.normal.start;
     let invuln = 0;
     let shake = 0;
     let flash = 0;
@@ -259,6 +293,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     let magnet = 0; // seconds left
     let mint = 0;
     let star = 0;
+    let magnetTotal = 1, mintTotal = 1, starTotal = 1;
     let banner: { txt: string; color: string; life: number } | null = null;
     let ents: Ent[] = [];
     let popups: { x: number; y: number; txt: string; life: number; color?: string }[] = [];
@@ -269,7 +304,9 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     const xAt = (lane: number, s: number) => W / 2 + lane * LANE_W * s;
 
     const reset = () => {
-      laneT = 0; laneX = 0; jy = 0; vy = 0; jumpBuf = 0; lives = 3; cookies = 0; meters = 0; speed = 9;
+      runMode = modeRef.current;
+      cfg = CFG[runMode];
+      laneT = 0; laneX = 0; jy = 0; vy = 0; jumpBuf = 0; lives = cfg.lives; cookies = 0; meters = 0; speed = RUN_SPEED[runMode].start;
       invuln = 0; shake = 0; flash = 0; travel = 0; gap = 6; sincePower = 3; magnet = 0; mint = 0; star = 0; banner = null;
       ents = []; popups = [];
       cb.current.onStart();
@@ -278,42 +315,123 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
 
     const spawn = () => {
       const d = 34;
-      const pick = Math.random();
-      const lane = (Math.floor(Math.random() * 3) - 1) as -1 | 0 | 1;
-      if (pick < 0.3) {
-        for (let i = 0; i < 5; i++) ents.push({ kind: "cookie", lane, dist: d + i * 1.4 });
-        gap = 7;
-      } else if (pick < 0.62) {
-        // one or two trees; the free lane gets cookies
-        const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
-        const trees = Math.random() < 0.5 ? 1 : 2;
-        lanes.slice(0, trees).forEach((l) => ents.push({ kind: "tree", lane: l, dist: d }));
-        const free = lanes[2]!;
-        for (let i = 0; i < 3; i++) ents.push({ kind: "cookie", lane: free, dist: d + i * 1.5 - 1.5 });
-        gap = 6;
-      } else if (pick < 0.85) {
-        // a drift across the whole trail: hop it, grab the cookies floating over it
-        [-1, 0, 1].forEach((l) => ents.push({ kind: "drift", lane: l, dist: d }));
-        for (let i = -1; i <= 1; i++) ents.push({ kind: "cookie", lane, dist: d + i * 1.1, high: true });
-        gap = 8;
-      } else {
-        // zigzag trail of cookies
-        let l: number = lane;
-        for (let i = 0; i < 6; i++) {
-          ents.push({ kind: "cookie", lane: l, dist: d + i * 1.8 });
-          if (i % 2) l = Math.max(-1, Math.min(1, l + (Math.random() < 0.5 ? -1 : 1)));
+      const rl = () => (Math.floor(Math.random() * 3) - 1) as -1 | 0 | 1;
+      const other = (l: number) => [-1, 0, 1].filter((x) => x !== l)[Math.floor(Math.random() * 2)]!;
+      const cookieRow = (l: number, n: number, step: number, at = 0, high = false) => {
+        for (let i = 0; i < n; i++) ents.push({ kind: "cookie", lane: l, dist: d + at + i * step, high });
+      };
+      const lane = rl();
+      let len = 0; // how far the pattern reaches past d
+      let breath: number; // clear trail after it
+      if (runMode === "beginner") {
+        // Gentle: never more than one obstacle, always a free lane, lots of cookies.
+        breath = 6;
+        const pick = Math.random();
+        if (pick < 0.45) {
+          cookieRow(lane, 6, 1.5);
+          len = 7.5;
+        } else if (pick < 0.8) {
+          ents.push({ kind: "tree", lane, dist: d });
+          cookieRow(other(lane), 4, 1.5, -1.5);
+          len = 4.5;
+        } else {
+          // one small snow drift in one lane, cookies floating over it (hopping is optional)
+          ents.push({ kind: "drift", lane, dist: d });
+          cookieRow(lane, 3, 1.1, -1.1, true);
+          cookieRow(other(lane), 3, 1.5);
+          len = 3;
         }
-        gap = 8;
+      } else {
+        // Normal: harder the farther you go (level eases from 0 to 1 over the first 700 m).
+        const lvl = Math.min(1, meters / 700);
+        breath = Math.max(3, 6 - 3 * lvl);
+        const opts: [number, () => void][] = [
+          [
+            0.26 - 0.16 * lvl,
+            () => {
+              cookieRow(lane, 5, 1.4);
+              len = 6;
+            },
+          ],
+          [
+            0.28,
+            () => {
+              const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
+              lanes.slice(0, Math.random() < 0.4 + 0.4 * lvl ? 2 : 1).forEach((l) => ents.push({ kind: "tree", lane: l, dist: d }));
+              cookieRow(lanes[2]!, 3, 1.5, -1.5);
+              len = 3;
+            },
+          ],
+          [
+            0.2,
+            () => {
+              [-1, 0, 1].forEach((l) => ents.push({ kind: "drift", lane: l, dist: d }));
+              cookieRow(lane, 3, 1.1, -1.1, true);
+              len = 2.2;
+            },
+          ],
+          [
+            0.1,
+            () => {
+              let l: number = lane;
+              for (let i = 0; i < 6; i++) {
+                ents.push({ kind: "cookie", lane: l, dist: d + i * 1.8 });
+                if (i % 2) l = Math.max(-1, Math.min(1, l + (Math.random() < 0.5 ? -1 : 1)));
+              }
+              len = 10.8;
+            },
+          ],
+        ];
+        if (meters > 120) {
+          // Slalom: a tree in a different lane every few units; weave between them.
+          opts.push([
+            0.12 + 0.12 * lvl,
+            () => {
+              let l: number = lane;
+              for (let i = 0; i < 3; i++) {
+                ents.push({ kind: "tree", lane: l, dist: d + i * 5 });
+                const n = other(l);
+                cookieRow(n, 2, 1.2, i * 5 - 1);
+                l = n;
+              }
+              len = 10;
+            },
+          ]);
+        }
+        if (meters > 250) {
+          // Hop the drift, then dodge trees straight after landing.
+          opts.push([
+            0.1 + 0.15 * lvl,
+            () => {
+              [-1, 0, 1].forEach((l) => ents.push({ kind: "drift", lane: l, dist: d }));
+              const free = rl();
+              [-1, 0, 1].filter((l) => l !== free).forEach((l) => ents.push({ kind: "tree", lane: l, dist: d + 6.5 }));
+              cookieRow(free, 3, 1.4, 5.5);
+              len = 8.5;
+            },
+          ]);
+        }
+        let r = Math.random() * opts.reduce((a, o) => a + o[0], 0);
+        for (const [w, run] of opts) {
+          if ((r -= w) <= 0) {
+            run();
+            break;
+          }
+        }
+        if (len === 0) {
+          cookieRow(lane, 5, 1.4);
+          len = 6;
+        }
       }
+      gap = len + breath;
       // Now and then a special cookie rides in the gap after the pattern (never on top of an obstacle).
       sincePower++;
-      if (sincePower >= 7 || (sincePower >= 3 && Math.random() < 0.18)) {
+      if (sincePower >= cfg.powerForce || (sincePower >= cfg.powerAfter && Math.random() < cfg.powerChance)) {
         sincePower = 0;
         const roll = Math.random();
-        let kind: Power = roll < 0.3 ? "milk" : roll < 0.6 ? "mint" : roll < 0.85 ? "star" : "gheart";
-        if (kind === "gheart" && lives >= 3) kind = "star";
-        ents.push({ kind, lane: Math.floor(Math.random() * 3) - 1, dist: d + 4.5 });
-        gap = Math.max(gap, 9);
+        let kind: Power = roll < 0.3 ? "milk" : roll < 0.65 ? "mint" : roll < 0.85 ? "star" : "gheart";
+        if (kind === "gheart" && lives >= cfg.lives) kind = "star";
+        ents.push({ kind, lane: rl(), dist: d + len + 2 });
       }
     };
 
@@ -323,10 +441,10 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     const grantPower = (k: Power) => {
       sfx.power();
       announce(POWER_INFO[k].name, POWER_INFO[k].color);
-      if (k === "milk") magnet = POWER_INFO.milk.secs;
-      else if (k === "mint") mint = POWER_INFO.mint.secs;
-      else if (k === "star") star = POWER_INFO.star.secs;
-      else lives = Math.min(3, lives + 1);
+      if (k === "milk") magnet = magnetTotal = cfg.milk;
+      else if (k === "mint") mint = mintTotal = cfg.mint;
+      else if (k === "star") star = starTotal = cfg.star;
+      else lives = Math.min(cfg.lives, lives + 1);
     };
 
     const move = (dir: -1 | 1) => {
@@ -365,7 +483,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
         return;
       }
       lives--;
-      invuln = 1.4;
+      invuln = cfg.invuln;
       shake = 0.3;
       flash = 0.15;
       sfx.hit();
@@ -387,7 +505,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
       popups = popups.filter((p) => p.life > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       if (mode !== "play") return;
-      speed = Math.min(21, speed + dt * 0.28);
+      speed = Math.min(RUN_SPEED[runMode].max, speed + dt * RUN_SPEED[runMode].accel);
       const adv = speed * dt;
       meters += adv * 0.5;
       travel += adv;
@@ -415,7 +533,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
         if (e.gone) continue;
         if (magnet > 0 && e.kind === "cookie" && e.dist < 9) e.lane += (laneX - e.lane) * Math.min(1, dt * 6);
         if (Math.abs(e.dist) > 0.6) continue;
-        if (Math.abs(e.lane - laneX) > 0.62) continue;
+        if (Math.abs(e.lane - laneX) > (e.kind === "tree" || e.kind === "drift" ? cfg.hitW : cfg.cookieW)) continue;
         const grounded = jy <= 0.75;
         if (e.kind === "cookie") {
           if (!(magnet > 0) && (e.high ? jy < 0.3 : !grounded)) continue;
@@ -425,7 +543,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
           sfx.chomp();
           popup(xAt(e.lane, 1), BY - 40, `+${n}`, n > 1 ? "#ffd34d" : undefined);
         } else if (e.kind === "tree" || e.kind === "drift") {
-          if (e.kind === "drift" && jy > 0.45) continue; // hopped it
+          if (e.kind === "drift" && jy > cfg.driftJy) continue; // hopped it
           hurt(e);
           if (mode !== "play") break;
         } else if (grounded) {
@@ -453,6 +571,12 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     };
 
     const draw = () => {
+      if (mode !== "play") {
+        // Between runs the mode picker can change, so keep the hearts and the intro in step with it.
+        runMode = modeRef.current;
+        cfg = CFG[runMode];
+        if (mode === "ready") lives = cfg.lives;
+      }
       ctx.save();
       if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * 6), Math.round((Math.random() - 0.5) * 6));
       // sky
@@ -576,7 +700,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
       ctx.restore();
 
       // HUD: hearts, then the two live counters (they turn gold once you pass the record), then power-up timers.
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < cfg.lives; i++) {
         ctx.globalAlpha = i < lives ? 1 : 0.25;
         ctx.drawImage(S.heart!, 6 + i * 11, 6, 7, 6);
       }
@@ -597,25 +721,27 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
         ctx.fillRect(20, y + 3, Math.round((40 * left) / total), 4);
         row++;
       };
-      if (magnet > 0) timer(S.milk!, magnet, POWER_INFO.milk.secs, 8, 8);
-      if (mint > 0) timer(S.mint!, mint, POWER_INFO.mint.secs, 9, 8);
-      if (star > 0) timer(S.star!, star, POWER_INFO.star.secs, 8, 8);
+      if (magnet > 0) timer(S.milk!, magnet, magnetTotal, 8, 8);
+      if (mint > 0) timer(S.mint!, mint, mintTotal, 9, 8);
+      if (star > 0) timer(S.star!, star, starTotal, 8, 8);
       if (banner) text(banner.txt, W / 2, 62, 11, banner.color);
 
       if (mode === "ready") {
+        const easy = runMode === "beginner";
         ctx.fillStyle = "rgba(5,10,40,0.6)";
         ctx.fillRect(0, 66, W, 178);
-        text("REINDEER RUN", W / 2, 96, 17, gold);
-        text("Eat the cookies!", W / 2, 118, 10);
-        text("◀ ▶  change lane", W / 2, 140, 9, "#c9d6e6");
-        text("▲  hop the drifts", W / 2, 153, 9, "#c9d6e6");
-        text("Dodge the trees", W / 2, 166, 9, "#c9d6e6");
-        text("Glowing cookies = power-ups!", W / 2, 186, 9, "#8fd3ff");
-        if (Math.floor(t * 2) % 2) text("TAP OR PRESS SPACE", W / 2, 224, 10, "#fff");
+        text("REINDEER RUN", W / 2, 94, 17, gold);
+        text(easy ? "BEGINNER" : "NORMAL", W / 2, 112, 11, easy ? "#7CFC9A" : "#ff8a5a");
+        text(easy ? "Slow and easy. Eat cookies!" : "Fast, and it gets harder.", W / 2, 128, 8, "#fff");
+        text("\u25C0 \u25B6  change lane", W / 2, 148, 9, "#c9d6e6");
+        text("\u25B2  hop the drifts", W / 2, 161, 9, "#c9d6e6");
+        text("Dodge the trees", W / 2, 174, 9, "#c9d6e6");
+        text("Glowing cookies = power-ups!", W / 2, 192, 9, "#8fd3ff");
+        if (Math.floor(t * 2) % 2) text("TAP OR PRESS SPACE", W / 2, 228, 10, "#fff");
       } else if (mode === "over") {
         ctx.fillStyle = "rgba(5,10,40,0.7)";
         ctx.fillRect(0, 60, W, 110);
-        text("FULL OF COOKIES", W / 2, 88, 14, gold);
+        text(runMode === "beginner" ? "GREAT JOB!" : "FULL OF COOKIES", W / 2, 88, 14, gold);
         text(`${cookies} cookies`, W / 2, 114, 12);
         text(`${Math.floor(meters)} m`, W / 2, 134, 12);
       }
@@ -722,10 +848,18 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
             {showBoard ? "Back to game" : "Leaderboard"}
           </button>
         </div>
+        <div className="run-modes" role="group" aria-label="Game mode">
+          <button type="button" aria-pressed={mode === "beginner"} disabled={playing} onClick={() => pickMode("beginner")}>
+            Beginner<small>slow, 5 lives, for little kids</small>
+          </button>
+          <button type="button" aria-pressed={mode === "normal"} disabled={playing} onClick={() => pickMode("normal")}>
+            Normal<small>fast, 3 lives, gets harder</small>
+          </button>
+        </div>
         <div className="run-stage">
           <canvas ref={canvasRef} width={W} height={H} className="run-canvas" aria-label="Reindeer Run game. Arrow keys or swipe to change lanes, space or swipe up to hop." />
           {phase === "over" && outcome && !showBoard && <ResultPanel o={outcome} onAgain={() => inputRef.current.start()} onRetry={() => void save(lastRun.current.cookies, lastRun.current.meters)} onBoard={() => (setShowBoard(true), void loadBoard())} />}
-          {showBoard && <Board board={board} error={boardError} />}
+          {showBoard && <Board board={board} error={boardError} initialMode={mode} />}
         </div>
         <div className="run-pad">
           <PadButton label="Move left" glyph="◀" onPress={() => inputRef.current.move(-1)} />
@@ -769,10 +903,10 @@ function ResultPanel({ o, onAgain, onRetry, onBoard }: { o: Outcome; onAgain: ()
       {s && (
         <>
           <p>
-            <b>{ordinal(s.rankCookies)}</b> in cookies{s.newCookiesBest ? " ★ new best!" : ` (best ${s.bestCookies})`}
+            <b>{ordinal(s.rankCookies)}</b> in {s.mode === "beginner" ? "Beginner" : "Normal"} cookies{s.newCookiesBest ? " ★ new best!" : ` (best ${s.bestCookies})`}
           </p>
           <p>
-            <b>{ordinal(s.rankMeters)}</b> in distance{s.newMetersBest ? " ★ new best!" : ` (best ${s.bestMeters} m)`}
+            <b>{ordinal(s.rankMeters)}</b> in {s.mode === "beginner" ? "Beginner" : "Normal"} distance{s.newMetersBest ? " ★ new best!" : ` (best ${s.bestMeters} m)`}
           </p>
         </>
       )}
@@ -786,13 +920,19 @@ function ResultPanel({ o, onAgain, onRetry, onBoard }: { o: Outcome; onAgain: ()
 
 const ordinal = (n: number) => `#${n}`;
 
-function Board({ board, error }: { board: RunBoardDto | null; error: boolean }) {
+function Board({ board, error, initialMode }: { board: RunBoardDto | null; error: boolean; initialMode: RunMode }) {
+  const [mode, setMode] = useState<RunMode>(initialMode);
   const [tab, setTab] = useState<"cookies" | "meters">("cookies");
-  const rows = board?.[tab] ?? [];
+  const m = board?.[mode];
+  const rows = m?.[tab] ?? [];
   return (
     <div className="run-board" role="region" aria-label="Reindeer Run leaderboard">
-      <h2>Leaderboard</h2>
-      <div className="run-tabs" role="tablist">
+      <h2>Leaderboards</h2>
+      <div className="run-tabs run-tabs-mode" role="tablist" aria-label="Mode">
+        <button type="button" role="tab" aria-selected={mode === "beginner"} onClick={() => setMode("beginner")}>Beginner</button>
+        <button type="button" role="tab" aria-selected={mode === "normal"} onClick={() => setMode("normal")}>Normal</button>
+      </div>
+      <div className="run-tabs" role="tablist" aria-label="Board">
         <button type="button" role="tab" aria-selected={tab === "cookies"} onClick={() => setTab("cookies")}>Most cookies</button>
         <button type="button" role="tab" aria-selected={tab === "meters"} onClick={() => setTab("meters")}>Farthest run</button>
       </div>
@@ -808,7 +948,7 @@ function Board({ board, error }: { board: RunBoardDto | null; error: boolean }) 
           </li>
         ))}
       </ol>
-      {board && <p className="muted run-board-foot">{board.players} player{board.players === 1 ? "" : "s"} so far</p>}
+      {m && <p className="muted run-board-foot">{m.players} player{m.players === 1 ? "" : "s"} so far</p>}
     </div>
   );
 }

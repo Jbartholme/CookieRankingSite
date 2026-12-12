@@ -83,19 +83,23 @@ export interface MyBallotDto {
 }
 
 // ---- Reindeer Run (mini game) ----
+export type RunModeName = "beginner" | "normal";
 export interface RunBoardRow {
   name: string;
   value: number;
   /** True when this ballot is on the device asking. */
   mine: boolean;
 }
-export interface RunBoardDto {
+/** One mode's two boards. */
+export interface RunModeBoard {
   cookies: RunBoardRow[];
   meters: RunBoardRow[];
   players: number;
 }
+export type RunBoardDto = Record<RunModeName, RunModeBoard>;
 export interface RunFinishDto {
   ok: true;
+  mode: RunModeName;
   bestCookies: number;
   bestMeters: number;
   newCookiesBest: boolean;

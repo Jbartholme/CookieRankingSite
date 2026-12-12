@@ -80,6 +80,17 @@ Contest, cookies, photos and music stay. Then, on every phone or computer that v
 `https://cookies.kyngrove.com/reset`. It forgets that device's ballots and saved draft, so the site
 treats it as a brand-new voter. (`/reset` never deletes anything from the database.)
 
+## 2d. Wipe Reindeer Run scores
+
+```
+npm run reset-scores -- --remote                         # lists every score; changes nothing
+npm run reset-scores -- --remote --name "Mia" --yes      # deletes only Mia's scores (both modes)
+npm run reset-scores -- --remote --mode beginner --yes   # deletes everyone's Beginner scores (or --mode normal)
+npm run reset-scores -- --remote --yes                   # deletes EVERY score. No undo.
+```
+
+Leave off `--yes` to see exactly what would go. Ballots and votes are never touched. (`reset-votes --yes` also clears all scores.)
+
 ## 3. Rename a cookie or change its description
 
 Edit its `"name"` or `"description"` (one short line, 80 characters max) in `contests/2026-christmas.json` (leave `"key"` alone), then:

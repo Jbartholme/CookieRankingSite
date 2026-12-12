@@ -4,8 +4,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
-import { runProblem } from "../shared/run";
-import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto } from "../shared/types";
+import { isRunMode, RUN_MODES, runProblem, type RunMode } from "../shared/run";
+import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
@@ -36,7 +36,7 @@ const ballotSchema = z.object({
   turnstileToken: z.string().max(2048).optional(),
 });
 const claimSchema = z.object({ token: z.string().min(10).max(200) });
-const runStartSchema = z.object({ ballotId: z.string().min(1).max(64) });
+const runStartSchema = z.object({ ballotId: z.string().min(1).max(64), mode: z.enum(["beginner", "normal"]).default("normal") });
 const runFinishSchema = z.object({ runId: z.string().min(1).max(64), cookies: z.number().int().min(0).max(100_000), meters: z.number().int().min(0).max(100_000) });
 const lookupSchema = z.object({ name: z.string().max(200) });
 
@@ -365,7 +365,7 @@ export function createApp(deps: Deps) {
     await c.env.DB.batch([
       // Old unfinished runs are just litter; sweep them as we go.
       c.env.DB.prepare(`DELETE FROM run_session WHERE started_at < ?`).bind(new Date(now.getTime() - 24 * 3_600_000).toISOString()),
-      c.env.DB.prepare(`INSERT INTO run_session (id, contest_id, voter_id, started_at) VALUES (?, ?, ?, ?)`).bind(runId, contest.id, body.ballotId, now.toISOString()),
+      c.env.DB.prepare(`INSERT INTO run_session (id, contest_id, voter_id, mode, started_at) VALUES (?, ?, ?, ?, ?)`).bind(runId, contest.id, body.ballotId, body.mode, now.toISOString()),
     ]);
     c.header("Cache-Control", "no-store");
     return c.json({ ok: true, runId });
@@ -388,44 +388,46 @@ export function createApp(deps: Deps) {
       .prepare(
         `UPDATE run_session SET finished_at = ?
           WHERE id = ? AND contest_id = ? AND finished_at IS NULL AND voter_id IN (${owned.map(() => "?").join(",")})
-          RETURNING voter_id, started_at`,
+          RETURNING voter_id, mode, started_at`,
       )
       .bind(nowIso, body.runId, contest.id, ...owned)
-      .first<{ voter_id: string; started_at: string }>();
+      .first<{ voter_id: string; mode: string; started_at: string }>();
     if (!run) return err(c, 409, "run_closed", "That run was already counted.");
-    const problem = runProblem(body.cookies, body.meters, now.getTime() - Date.parse(run.started_at));
+    const mode: RunMode = isRunMode(run.mode) ? run.mode : "normal";
+    const problem = runProblem(mode, body.cookies, body.meters, now.getTime() - Date.parse(run.started_at));
     if (problem) return err(c, 400, "invalid_run", problem);
 
     const before = await c.env.DB
-      .prepare(`SELECT best_cookies, best_meters FROM run_best WHERE voter_id = ?`)
-      .bind(run.voter_id)
+      .prepare(`SELECT best_cookies, best_meters FROM run_best WHERE voter_id = ? AND mode = ?`)
+      .bind(run.voter_id, mode)
       .first<{ best_cookies: number; best_meters: number }>();
     await c.env.DB
       .prepare(
-        `INSERT INTO run_best (voter_id, contest_id, best_cookies, best_meters, cookies_at, meters_at, plays)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?5, 1)
-         ON CONFLICT (voter_id) DO UPDATE SET
+        `INSERT INTO run_best (voter_id, mode, contest_id, best_cookies, best_meters, cookies_at, meters_at, plays)
+         VALUES (?1, ?6, ?2, ?3, ?4, ?5, ?5, 1)
+         ON CONFLICT (voter_id, mode) DO UPDATE SET
            best_cookies = MAX(best_cookies, excluded.best_cookies)
          , cookies_at = CASE WHEN excluded.best_cookies > best_cookies THEN excluded.cookies_at ELSE cookies_at END
          , best_meters = MAX(best_meters, excluded.best_meters)
          , meters_at = CASE WHEN excluded.best_meters > best_meters THEN excluded.meters_at ELSE meters_at END
          , plays = plays + 1`,
       )
-      .bind(run.voter_id, contest.id, body.cookies, body.meters, nowIso)
+      .bind(run.voter_id, contest.id, body.cookies, body.meters, nowIso, mode)
       .run();
     const mine = await c.env.DB
-      .prepare(`SELECT best_cookies, best_meters, cookies_at, meters_at FROM run_best WHERE voter_id = ?`)
-      .bind(run.voter_id)
+      .prepare(`SELECT best_cookies, best_meters, cookies_at, meters_at FROM run_best WHERE voter_id = ? AND mode = ?`)
+      .bind(run.voter_id, mode)
       .first<{ best_cookies: number; best_meters: number; cookies_at: string; meters_at: string }>();
     if (!mine) throw new Error("run_best row missing after upsert");
     const rank = async (col: "best_cookies" | "best_meters", at: "cookies_at" | "meters_at") =>
       ((await c.env.DB
-        .prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ? AND (${col} > ? OR (${col} = ? AND ${at} < ?))`)
-        .bind(contest.id, mine[col], mine[col], mine[at])
+        .prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ? AND mode = ? AND (${col} > ? OR (${col} = ? AND ${at} < ?))`)
+        .bind(contest.id, mode, mine[col], mine[col], mine[at])
         .first<{ n: number }>())?.n ?? 0) + 1;
-    const players = (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ?`).bind(contest.id).first<{ n: number }>())?.n ?? 1;
+    const players = (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ? AND mode = ?`).bind(contest.id, mode).first<{ n: number }>())?.n ?? 1;
     const out: RunFinishDto = {
       ok: true,
+      mode,
       bestCookies: mine.best_cookies,
       bestMeters: mine.best_meters,
       newCookiesBest: body.cookies > (before?.best_cookies ?? 0),
@@ -447,21 +449,25 @@ export function createApp(deps: Deps) {
     if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
     const session = await readBallotSession(c);
     const owned = new Set(session ? await ownedVoterIds(db, contest.id, session.ids) : []);
-    const board = async (col: "best_cookies" | "best_meters", at: "cookies_at" | "meters_at"): Promise<RunBoardRow[]> => {
+    const board = async (mode: RunMode, col: "best_cookies" | "best_meters", at: "cookies_at" | "meters_at"): Promise<RunBoardRow[]> => {
       const { results } = await c.env.DB
         .prepare(
           `SELECT b.voter_id AS id, v.name_display AS name, b.${col} AS value
              FROM run_best b JOIN voter v ON v.id = b.voter_id
-            WHERE b.contest_id = ? AND b.${col} > 0
+            WHERE b.contest_id = ? AND b.mode = ? AND b.${col} > 0
             ORDER BY b.${col} DESC, b.${at} ASC, b.voter_id ASC
             LIMIT 20`,
         )
-        .bind(contest.id)
+        .bind(contest.id, mode)
         .all<{ id: string; name: string | null; value: number }>();
       return results.map((r) => ({ name: r.name ?? "(removed)", value: r.value, mine: owned.has(r.id) }));
     };
-    const players = (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ?`).bind(contest.id).first<{ n: number }>())?.n ?? 0;
-    const out: RunBoardDto = { cookies: await board("best_cookies", "cookies_at"), meters: await board("best_meters", "meters_at"), players };
+    const modeBoard = async (mode: RunMode): Promise<RunModeBoard> => ({
+      cookies: await board(mode, "best_cookies", "cookies_at"),
+      meters: await board(mode, "best_meters", "meters_at"),
+      players: (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ? AND mode = ?`).bind(contest.id, mode).first<{ n: number }>())?.n ?? 0,
+    });
+    const out = Object.fromEntries(await Promise.all(RUN_MODES.map(async (m) => [m, await modeBoard(m)]))) as RunBoardDto;
     return c.json(out);
   });
 

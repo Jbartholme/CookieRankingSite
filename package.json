@@ -20,6 +20,7 @@
     "setup": "tsx scripts/setup.ts",
     "demo": "tsx scripts/demo.ts",
     "reset-votes": "tsx scripts/reset-votes.ts",
+    "reset-scores": "tsx scripts/reset-scores.ts",
     "dev:offline": "npm run build && tsx scripts/dev-offline.ts"
   },
   "dependencies": {

@@ -127,19 +127,21 @@ export const runSession = sqliteTable(
     voterId: text("voter_id")
       .notNull()
       .references(() => voter.id, { onDelete: "cascade" }),
+    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
     startedAt: text("started_at").notNull(),
     finishedAt: text("finished_at"),
   },
   (t) => [index("run_session_started_idx").on(t.startedAt)],
 );
 
-// One row per voter: their best cookie count and best distance (from any runs). Names come from the voter row.
+// One row per voter per mode: their best cookie count and best distance (from any runs). Names come from the voter row.
 export const runBest = sqliteTable(
   "run_best",
   {
     voterId: text("voter_id")
-      .primaryKey()
+      .notNull()
       .references(() => voter.id, { onDelete: "cascade" }),
+    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
     contestId: text("contest_id")
       .notNull()
       .references(() => contest.id, { onDelete: "cascade" }),
@@ -150,5 +152,9 @@ export const runBest = sqliteTable(
     metersAt: text("meters_at").notNull(),
     plays: integer("plays").notNull().default(0),
   },
-  (t) => [index("run_best_cookies_idx").on(t.contestId, t.bestCookies), index("run_best_meters_idx").on(t.contestId, t.bestMeters)],
+  (t) => [
+    primaryKey({ columns: [t.voterId, t.mode] }),
+    index("run_best_cookies_idx").on(t.contestId, t.mode, t.bestCookies),
+    index("run_best_meters_idx").on(t.contestId, t.mode, t.bestMeters),
+  ],
 );
