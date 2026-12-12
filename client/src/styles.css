@@ -517,3 +517,9 @@ html.printing body { background: #fff; color: #000; }
   75% { transform: translateY(10%); }
   92%, 100% { transform: translateY(100%); }
 }
+
+/* Winner's crown on each list's #1 photo (Results.tsx). */
+.podium-card.winner { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); overflow: visible; }
+.podium-card.winner .photo { border-radius: 11px 11px 0 0; }
+.crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
+.list .podium { margin-top: 18px; }
