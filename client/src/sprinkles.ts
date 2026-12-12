@@ -1,12 +1,10 @@
+import { FRANKIE_FAVORITES } from "./achievements";
 import { prefersReducedMotion } from "./storage";
 
 // Frankie's sprinkle cookies: the ones she makes with her grandma, covered in sprinkles.
 // Picking one as a favorite (Top for a classic, Keep for a newcomer) pops sprinkles out of the
 // button, and a ballot with one picked that way unlocks a little achievement from Frankie.
-export const SPRINKLE_COOKIES = new Set(["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"]);
-
-// Swedish and Norwegian cookies on the list. A Top made only of these earns "Scandinavian Lover".
-export const SCANDI_COOKIES = new Set(["Krumkake", "Rock-a-byes (Krokta)", "Rosettes", "Sandbakkels", "Spritz", "Havreflarn"]);
+export const SPRINKLE_COOKIES = new Set(FRANKIE_FAVORITES);
 
 const COLORS = ["#e63946", "#2a9d8f", "#f4c430", "#457b9d", "#ff7eb6", "#ffffff", "#8ac926"];
 
