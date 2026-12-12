@@ -11,6 +11,7 @@ import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type Conte
 import { hit, ipHash } from "./lib/ratelimit";
 import { cachedResults, notifyRoom, roomFor } from "./lib/service";
 import {
+  clearSessions,
   newBallotSession,
   readBallotSession,
   readViewSession,
@@ -111,6 +112,17 @@ export function createApp(deps: Deps) {
   app.onError((e, c) => {
     console.error(e);
     return c.json({ error: "server_error", message: "Something went wrong. Please try again." }, 500);
+  });
+
+  // ---- GET /reset: make this browser a brand-new voter ----
+  // Clears this device's ballot and view cookies (HttpOnly, so only the server can), then sends the
+  // page to /?fresh=1, where the client also clears its saved draft and settings. Ballots already
+  // submitted stay in the database; this only forgets them on this device.
+  app.get("/reset", (c) => {
+    clearSessions(c);
+    c.header("Cache-Control", "no-store");
+    c.header("X-Robots-Tag", "noindex");
+    return c.redirect("/?fresh=1", 302);
   });
 
   // ---- GET /api/contest ----
