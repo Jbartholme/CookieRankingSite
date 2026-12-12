@@ -334,6 +334,11 @@ export function createApp(deps: Deps) {
     return new Response(obj.body, { headers });
   };
   app.get("/img/*", media("/img/"));
+  // The credits file ships with the client build, not R2.
+  app.get("/audio/CREDITS.md", async (c) => {
+    const res = await c.env.ASSETS.fetch(c.req.raw);
+    return new Response(res.body, res);
+  });
   app.get("/audio/*", media("/audio/"));
 
   app.all("/api/*", (c) => err(c, 404, "not_found", "Not found."));

@@ -1,0 +1,38 @@
+import type { Choice, ContestDto, MyBallotDto, ResultsDto } from "../../src/shared/types";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "error", data.message ?? "Something went wrong. Please try again.");
+  return data as T;
+}
+
+export const api = {
+  contest: () => call<ContestDto>("GET", "/api/contest"),
+  mine: () => call<MyBallotDto[]>("GET", "/api/ballot/mine"),
+  results: () => call<ResultsDto>("GET", "/api/results"),
+  submit: (body: { name: string; picks: Record<string, Choice>; ballotId?: string; turnstileToken: string }) =>
+    call<{ ok: true; ballotId: string; recoveryToken?: string }>("POST", "/api/ballot", body),
+  claim: (token: string) => call<{ ok: true; ballotId: string }>("POST", "/api/ballot/claim", { token }),
+  lookup: (name: string) => call<{ ok: true }>("POST", "/api/results/lookup", { name }),
+};

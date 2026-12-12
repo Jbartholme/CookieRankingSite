@@ -16,7 +16,8 @@
     "seed": "tsx scripts/seed.ts",
     "photo": "tsx scripts/photo.ts",
     "music": "tsx scripts/music.ts",
-    "og": "tsx scripts/og.ts"
+    "og": "tsx scripts/og.ts",
+    "dev:offline": "npm run build && tsx scripts/dev-offline.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

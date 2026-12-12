@@ -1,0 +1,210 @@
+import { useState } from "react";
+import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
+import { pacificDateTime } from "../time";
+import { Photo } from "./Photo";
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Net ${r.net > 0 ? "+" : ""}${r.net}`;
+const newcomerStats = (r: NewcomerRow, kind: "keep" | "trash") =>
+  kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · ${pct(r.keepPct)} keep` : `Trash ${r.trash} · Keep ${r.keep} · ${pct(r.trashPct)} trash`;
+
+type Row = { id: string; name: string; photoUrl: string | null; rank: number | null; tie: boolean };
+
+function List<T extends Row>({
+  title,
+  kind,
+  rows,
+  verdict,
+  stats,
+  empty,
+}: {
+  title: string;
+  kind: "nice" | "naughty";
+  rows: T[];
+  verdict: string | null;
+  stats: (r: T) => string;
+  empty: string;
+}) {
+  const podium = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  return (
+    <section className={`list list-${kind}`} aria-label={title}>
+      <h3 className="list-title">{title}</h3>
+      {verdict && <p className="verdict">{verdict}</p>}
+      {rows.length === 0 ? (
+        <p className="muted">{empty}</p>
+      ) : (
+        <>
+          <ol className="podium">
+            {podium.map((r) => (
+              <li key={r.id} className="podium-card">
+                <span className="medal" aria-label={`Rank ${r.rank}${r.tie ? ", tie" : ""}`}>
+                  {r.rank}
+                </span>
+                <Photo cookie={r} />
+                <div className="podium-body">
+                  <strong>{r.name}</strong>
+                  {r.tie && <span className="tie">tie</span>}
+                  <span className="stats">{stats(r)}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {rest.length > 0 && (
+            <ol className="rest">
+              {rest.map((r) => (
+                <li key={r.id}>
+                  <span className="rank">{r.rank}</span>
+                  <Photo cookie={r} />
+                  <span className="rest-name">
+                    {r.name}
+                    {r.tie && <span className="tie">tie</span>}
+                  </span>
+                  <span className="stats">{stats(r)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export interface ResultsProps {
+  contest: ContestDto;
+  results: ResultsDto | null;
+  live: "live" | "polling";
+  canEdit: boolean;
+  recoveryLink: string | null;
+  onDismissLink: () => void;
+  onChangeVotes: () => void;
+  onVoteAnother: () => void;
+}
+
+export function Results({ contest, results, live, canEdit, recoveryLink, onDismissLink, onChangeVotes, onVoteAnother }: ResultsProps) {
+  const [copied, setCopied] = useState(false);
+  const closed = (results?.status ?? contest.status) === "closed";
+  const v = (id: ListId) => results?.verdicts[id] ?? null;
+
+  return (
+    <>
+      <header className="band">
+        <div className="band-inner">
+          <p className="eyebrow">{contest.title}</p>
+          <h1>{closed ? "The final verdict" : "Santa's lists so far"}</h1>
+          <p className="lede">
+            {closed ? "Voting has closed. These are the final results." : `Voting closes ${pacificDateTime(contest.closesAt)}. Lists update live.`}
+          </p>
+        </div>
+      </header>
+      <main className="wrap" id="main">
+        {recoveryLink && (
+          <div className="save-link" role="region" aria-label="Save your personal link">
+            <h2>Save your personal link</h2>
+            <p>Use it to change your votes from any device. Anyone with the link can change this ballot until voting closes.</p>
+            <div className="row">
+              <input type="text" readOnly value={recoveryLink} aria-label="Your personal link" onFocus={(e) => e.currentTarget.select()} />
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(recoveryLink).then(
+                    () => setCopied(true),
+                    () => setCopied(false),
+                  );
+                }}
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <button type="button" className="link" onClick={onDismissLink}>
+              I saved it
+            </button>
+          </div>
+        )}
+
+        <div className="actions">
+          {canEdit && !closed && (
+            <button type="button" className="btn primary" onClick={onChangeVotes}>
+              Change my votes
+            </button>
+          )}
+          {!closed && (
+            <button type="button" className="btn" onClick={onVoteAnother}>
+              Vote for someone else on this device
+            </button>
+          )}
+        </div>
+
+        {!results ? (
+          <p className="muted">Loading results…</p>
+        ) : (
+          <>
+            <p className="tally">
+              <strong>{results.ballots}</strong> ballot{results.ballots === 1 ? "" : "s"} cast
+              {!closed && <span className={`live-dot ${live}`}>{live === "live" ? "Live" : "Updating"}</span>}
+            </p>
+            {results.ballots > 0 && results.ballots < EARLY_RESULTS_UNDER && (
+              <p className="notice">
+                Early results: {results.ballots} ballot{results.ballots === 1 ? "" : "s"} in so far.
+              </p>
+            )}
+
+            <h2 className="group-title">Classics</h2>
+            <div className="pair">
+              <List title="Nice List" kind="nice" rows={results.classics.nice} verdict={v("classics_nice")} stats={classicStats} empty="A cookie needs at least 3 mentions and more Tops than Bottoms." />
+              <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={classicStats} empty="A cookie needs at least 3 mentions and more Bottoms than Tops." />
+            </div>
+            {results.classics.middle.length > 0 && (
+              <details className="more">
+                <summary>Middle of the plate ({results.classics.middle.length})</summary>
+                <ul className="plain">
+                  {results.classics.middle.map((r) => (
+                    <li key={r.id}>
+                      <span>{r.name}</span>
+                      <span className="stats">{classicStats(r)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            <h2 className="group-title">Newcomers</h2>
+            <div className="pair">
+              <List title="Nice List" kind="nice" rows={results.newcomers.nice} verdict={v("newcomers_nice")} stats={(r) => newcomerStats(r, "keep")} empty="A newcomer needs more than half the ballots saying Keep." />
+              <List title="Naughty List" kind="naughty" rows={results.newcomers.naughty} verdict={v("newcomers_naughty")} stats={(r) => newcomerStats(r, "trash")} empty="A newcomer needs more than half the ballots saying Trash." />
+            </div>
+
+            <details className="more">
+              <summary>See full standings</summary>
+              <h3>Classics, A to Z</h3>
+              <ul className="plain">
+                {results.classics.all.map((r) => (
+                  <li key={r.id}>
+                    <span>{r.name}</span>
+                    <span className="stats">{classicStats(r)}</span>
+                  </li>
+                ))}
+              </ul>
+              <h3>Newcomers, A to Z</h3>
+              <ul className="plain">
+                {results.newcomers.all.map((r) => (
+                  <li key={r.id}>
+                    <span>
+                      {r.name}
+                      {results.ballots > 0 && r.keep * 2 === results.ballots && <span className="tie">Split decision</span>}
+                    </span>
+                    <span className="stats">
+                      Keep {r.keep} ({pct(r.keepPct)}) · Trash {r.trash} ({pct(r.trashPct)})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </>
+        )}
+      </main>
+    </>
+  );
+}

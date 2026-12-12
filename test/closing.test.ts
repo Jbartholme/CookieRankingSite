@@ -39,9 +39,9 @@ describe("closing job", () => {
     expect(snap.ballots).toBe(4);
     expect(snap.classics.nice).toHaveLength(3);
 
-    const before = JSON.stringify(await env.DB.prepare("SELECT * FROM result_snapshot").all());
+    const before = JSON.stringify((await env.DB.prepare("SELECT * FROM result_snapshot").all()).results);
     expect(await runClosingJob(testEnv, new Date("2026-12-27T09:00:00Z"))).toEqual({ closed: false, purged: false });
-    expect(JSON.stringify(await env.DB.prepare("SELECT * FROM result_snapshot").all())).toBe(before);
+    expect(JSON.stringify((await env.DB.prepare("SELECT * FROM result_snapshot").all()).results)).toBe(before);
 
     // Results are now public and served from the frozen snapshot.
     const r = await new Browser(new Date("2026-12-28T00:00:00Z"), "192.0.2.1").json<{ final: boolean; ballots: number }>("GET", "/api/results");
