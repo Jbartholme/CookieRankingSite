@@ -18,7 +18,7 @@ async function liveResults(now = new Date("2026-12-15T18:00:00Z")) {
 }
 
 describe("Santa's verdict (AI mocked)", () => {
-  it("sends only cookie names to the model, and skips empty lists", async () => {
+  it("sends only cookie names to the model, once per list", async () => {
     const c = await new Browser().contest();
     await new Browser(undefined, "198.51.100.1").vote("Secret Name", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash", "trash"] }));
     const prompts: string[] = [];
@@ -30,18 +30,17 @@ describe("Santa's verdict (AI mocked)", () => {
     };
     const { contest, results } = await liveResults();
     expect(await refreshVerdicts(onEnv, ai, contest.id, results, new Date())).toBe(true);
-    // Classics lists are empty after one ballot (3-mention rule): only the 2 newcomer lists call the model.
-    expect(prompts).toHaveLength(2);
+    // One ballot fills all four lists, so the model is asked once per list.
+    expect(prompts).toHaveLength(4);
     const all = prompts.join("\n");
     expect(all).toContain("Chocolate Orange");
     expect(all).not.toContain("Secret Name");
     expect(all).not.toMatch(/\b1\b.*ballot/);
     const after = await liveResults();
     expect(after.results.verdicts.newcomers_nice).toBe("Ho ho ho, Chocolate Orange made the list!");
-    expect(after.results.verdicts.classics_nice).toBe("Santa found nobody to put here yet.");
     // Same line-up: no new calls.
     await refreshVerdicts(onEnv, ai, contest.id, after.results, new Date());
-    expect(prompts).toHaveLength(2);
+    expect(prompts).toHaveLength(4);
   });
 
   it("a failing model leaves results intact and verdicts null", async () => {

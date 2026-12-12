@@ -305,8 +305,9 @@ describe("results gating", () => {
     expect(r.ballots).toBe(1);
     expect(r.newcomers.nice.map((x: { name: string }) => x.name)).toEqual(["Chocolate Orange", "Cornflake Clusters"]);
     expect(r.newcomers.naughty).toHaveLength(3);
-    expect(r.classics.nice).toHaveLength(0);
-    expect(r.verdicts.classics_nice).toBe("Santa found nobody to put here yet.");
+    // One ballot already fills both Classics lists (3 Tops, 3 Bottoms).
+    expect(r.classics.nice).toHaveLength(3);
+    expect(r.classics.naughty).toHaveLength(3);
     expect(text).not.toContain("Mia");
     expect(text.toLowerCase()).not.toContain("baker");
   });

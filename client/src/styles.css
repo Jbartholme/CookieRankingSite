@@ -479,3 +479,28 @@ html.printing body { background: #fff; color: #000; }
   .dala-right .dala-horse { transform: translateX(45%) scaleX(-1); }
 }
 @media print { .dala { display: none; } }
+
+/* ---- Results: ballots on this device in a side panel (wide) or one folded row (phones) ---- */
+@media (min-width: 1000px) {
+  .results-layout.with-panel { max-width: 1132px; margin: 0 auto; padding-inline: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+  .results-layout.with-panel .results-wrap { max-width: none; margin: 0; padding-inline: 0; }
+}
+.device-panel { gap: 10px; }
+.device-panel .device-ballots { background: none; border: 0; padding: 0; margin: 0; }
+.device-panel .device-ballots h2 { font-size: 20px; }
+.device-panel .save-link { margin: 0; padding: 2px 12px; }
+.device-panel .save-link summary { font-size: 14px; }
+.device-panel .actions { margin: 0; }
+.device-ballots li { padding: 4px 0; }
+.btn.small { min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.device-compact { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin: 0 0 16px; }
+.device-compact > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 15px; }
+.device-compact > summary::-webkit-details-marker { display: none; }
+.device-compact-edit { color: var(--berry); font-family: var(--font-mono); font-size: 13px; }
+.device-compact[open] { padding-bottom: 12px; }
+.device-compact .device-ballots { background: none; border: 0; padding: 0; margin: 0 0 8px; }
+.device-compact .device-ballots h2 { display: none; }
+
+/* Flying reindeer layer (SkyChase.tsx): fixed behind the whole page, never takes clicks. */
+.sky-chase { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; image-rendering: pixelated; opacity: 0.9; }
+@media print { .sky-chase { display: none; } }

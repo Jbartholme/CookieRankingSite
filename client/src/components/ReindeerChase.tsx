@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 // A cookie floats around; a reindeer sneaks after it and tries to eat it without being seen.
 // "Seen" means your pointer comes near the reindeer, or you tap close to it: it freezes, shows "!",
 // and dashes off the edge to hide, then creeps back in a few seconds later.
+// Trees and a snowman stand along the snow line: a spotted reindeer ducks behind the nearest one.
 // It lives inside the header band, so it never covers a cookie card or the ballot.
 // Decorative only: aria-hidden, no focus stop. Reduced motion draws one still frame.
 
@@ -22,6 +23,13 @@ const PALETTE: Record<string, string> = {
   e: "#b06d2a", // cookie edge
   h: "#3b2010", // chocolate chip
   y: "#ffd34d", // "!" yellow
+  g: "#2f7d3a", // pine green
+  G: "#1d5a28", // pine shadow
+  n: "#5a3a1e", // trunk
+  s: "#f4f7f4", // snow
+  S: "#c9d6cf", // snow shadow
+  o: "#f08a24", // carrot
+  f: "#c8102e", // scarf red
 };
 
 // Facing right. Two walk frames that differ in the legs.
@@ -55,7 +63,64 @@ const COOKIE = [
 ];
 const BANG = ["y", "y", "y", ".", "y"];
 
-type Phase = "sneak" | "look" | "spotted" | "flee" | "hidden" | "chomp";
+// Scenery the reindeer can duck behind. Drawn in front of it.
+const TREE = [
+  ".....s.....",
+  "....sgs....",
+  "....ggg....",
+  "...gsggg...",
+  "..ggggGgg..",
+  "....ggg....",
+  "...sgggg...",
+  "..gggsggG..",
+  ".gggggggGg.",
+  "...ggggg...",
+  "..gsgggggG.",
+  ".gggggsgggG",
+  "gggGgggggGG",
+  ".....n.....",
+  ".....n.....",
+  "....nnn....",
+];
+const SMALL_TREE = [
+  "....s....",
+  "...sgs...",
+  "...ggg...",
+  "..gsggG..",
+  ".gggggGg.",
+  "...ggg...",
+  "..gsgggG.",
+  ".ggggsggG",
+  "gggGggggG",
+  "....n....",
+  "...nnn...",
+];
+const SNOWMAN = [
+  "...kkk....",
+  "...kkk....",
+  "..kkkkk...",
+  "..sssss...",
+  ".sskssks..",
+  ".ssssoooo.",
+  ".sssssss..",
+  "..fffff...",
+  ".sssfsss..",
+  "sssskssss.",
+  "sssssssSS.",
+  "sssskssSS.",
+  "ssssssSSS.",
+  ".sssssSS..",
+];
+// Where each piece stands, as a fraction of the strip width (left edge of the sprite).
+const SCENERY: { rows: string[]; at: number }[] = [
+  { rows: TREE, at: 0.12 },
+  { rows: SMALL_TREE, at: 0.2 },
+  { rows: SNOWMAN, at: 0.46 },
+  { rows: TREE, at: 0.74 },
+  { rows: SMALL_TREE, at: 0.88 },
+];
+
+type Phase = "sneak" | "look" | "spotted" | "flee" | "hidden" | "chomp" | "cover";
 
 function drawSprite(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, flip: boolean) {
   const w = rows[0]!.length;
@@ -93,7 +158,9 @@ export function ReindeerChase() {
 
     const groundY = H - 2; // snow line
     const deerH = DEER_FRAMES[0]!.length;
-    const deer = { x: -20, dir: 1, phase: "hidden" as Phase, timer: 1.5, step: 0 };
+    const deer = { x: -20, dir: 1, phase: "hidden" as Phase, timer: 1.5, step: 0, coverX: null as number | null };
+    // Center x of each piece of scenery, in sprite pixels (recomputed as the strip resizes).
+    const covers = () => SCENERY.map((p) => Math.round(p.at * W) + p.rows[0]!.length / 2);
     const cookie = { x: W * 0.6, baseY: 6, t: Math.random() * 10, vx: 6 };
     const crumbs: { x: number; y: number; vy: number; life: number }[] = [];
     const pointer = { x: -999, y: -999 }; // in sprite pixels, relative to the canvas
@@ -116,7 +183,7 @@ export function ReindeerChase() {
       cookie.x = Math.min(Math.max(cookie.x, 6), W - 14);
 
       // Seen by a nearby pointer?
-      if (Math.abs(pointer.x - deerCenter()) < 22 && pointer.y > -10 && pointer.y < H + 10) spot();
+      if (deer.phase !== "cover" && Math.abs(pointer.x - deerCenter()) < 22 && pointer.y > -10 && pointer.y < H + 10) spot();
 
       deer.timer -= dt;
       const target = cookie.x + 4 - 8;
@@ -160,16 +227,35 @@ export function ReindeerChase() {
           break;
         case "spotted":
           if (deer.timer <= 0) {
+            // Dash behind the nearest tree or snowman if one is close, otherwise off the nearest edge.
+            const cx = deerCenter();
+            const near = covers()
+              .map((c) => ({ c, d: Math.abs(c - cx) }))
+              .filter((o) => o.d < 40 && Math.abs(o.c - pointer.x) > 10)
+              .sort((a, b) => a.d - b.d)[0];
+            deer.coverX = near ? near.c - 8 : null;
             deer.phase = "flee";
-            deer.dir = deer.x + 8 < W / 2 ? -1 : 1; // nearest edge
+            deer.dir = near ? (near.c > cx ? 1 : -1) : cx < W / 2 ? -1 : 1;
           }
           break;
         case "flee":
           deer.x += deer.dir * 60 * dt;
           deer.step += dt * 14;
-          if (deer.x < -20 || deer.x > W + 4) {
+          if (deer.coverX !== null && (deer.dir === 1 ? deer.x >= deer.coverX : deer.x <= deer.coverX)) {
+            deer.x = deer.coverX;
+            deer.phase = "cover"; // tucked behind the scenery, just the antler tips showing
+            deer.timer = 2.5 + Math.random() * 3;
+          } else if (deer.x < -20 || deer.x > W + 4) {
             deer.phase = "hidden";
             deer.timer = 3 + Math.random() * 3;
+          }
+          break;
+        case "cover":
+          // Still being watched? Stay put a bit longer.
+          if (Math.abs(pointer.x - deerCenter()) < 22 && pointer.y > -10 && pointer.y < H + 10) deer.timer = Math.max(deer.timer, 1);
+          if (deer.timer <= 0) {
+            deer.phase = "sneak";
+            deer.timer = 1 + Math.random() * 2;
           }
           break;
       }
@@ -190,10 +276,6 @@ export function ReindeerChase() {
       ctx.fillStyle = "rgba(255,255,255,0.35)";
       for (let i = 0; i < W; i += 7) ctx.fillRect(i * PX, (groundY - 1) * PX, 3 * PX, PX);
 
-      drawSprite(ctx, COOKIE, cookie.x, cookieY(), false);
-      ctx.fillStyle = PALETTE.c!;
-      for (const c of crumbs) ctx.fillRect(Math.round(c.x) * PX, Math.round(c.y) * PX, PX, PX);
-
       if (deer.phase !== "hidden") {
         const moving = deer.phase === "sneak" || deer.phase === "flee";
         const frame = DEER_FRAMES[moving ? Math.floor(deer.step) % 2 : 0]!;
@@ -201,8 +283,13 @@ export function ReindeerChase() {
         const facingRight = deer.phase === "look" ? deer.dir === -1 : deer.dir === 1;
         const y = groundY - deerH + (deer.phase === "chomp" ? 1 : 0);
         drawSprite(ctx, frame, deer.x, y, !facingRight);
-        if (deer.phase === "spotted") drawSprite(ctx, BANG, deer.x + 8, y - 7, false);
       }
+      // Scenery in front of the reindeer, so it can hide behind it.
+      for (const p of SCENERY) drawSprite(ctx, p.rows, Math.round(p.at * W), groundY - p.rows.length + 1, false);
+      drawSprite(ctx, COOKIE, cookie.x, cookieY(), false);
+      ctx.fillStyle = PALETTE.c!;
+      for (const c of crumbs) ctx.fillRect(Math.round(c.x) * PX, Math.round(c.y) * PX, PX, PX);
+      if (deer.phase === "spotted") drawSprite(ctx, BANG, deer.x + 8, groundY - deerH - 7, false);
     };
 
     if (reduced) {

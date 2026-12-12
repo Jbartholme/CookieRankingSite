@@ -4,6 +4,7 @@ import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
 import { DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
+import { useWide } from "./Ballot";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Net ${r.net > 0 ? "+" : ""}${r.net}`;
@@ -87,12 +88,75 @@ export interface ResultsProps {
 
 export function Results({ contest, results, live, ballots, recoveryLink, onDismissLink, onEdit, onVoteAnother }: ResultsProps) {
   const [copied, setCopied] = useState(false);
+  const wide = useWide();
   const closed = (results?.status ?? contest.status) === "closed";
   const v = (id: ListId) => results?.verdicts[id] ?? null;
 
+  const devicePanel = (
+    <>
+      {ballots.length > 0 && (
+        <section className="device-ballots" aria-labelledby="device-ballots-h">
+          <DalaPeek from="top" delay={2} spot="device-left" />
+          <h2 id="device-ballots-h">{ballots.length === 1 ? "Your ballot" : "Ballots on this device"}</h2>
+          {!closed && <p className="muted">Tap Edit to change anyone&rsquo;s picks until voting closes.</p>}
+          <ul>
+            {ballots.map((b) => (
+              <li key={b.ballotId}>
+                <span className="who">{b.name}</span>
+                {!closed && (
+                  <button type="button" className="btn small" onClick={() => onEdit(b)} aria-label={`Edit ${b.name}'s votes`}>
+                    Edit
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {!closed && (
+            <button type="button" className="btn primary add-voter" onClick={onVoteAnother}>
+              + Add another voter
+            </button>
+          )}
+        </section>
+      )}
+      {ballots.length === 0 && !closed && (
+        <div className="actions">
+          <button type="button" className="btn primary" onClick={onVoteAnother}>
+            Vote
+          </button>
+        </div>
+      )}
+
+      {recoveryLink && !closed && (
+        <details className="save-link">
+          <summary>Edit from a different phone?</summary>
+          <p>Save this link. Anyone with it can change the newest ballot until voting closes. On this device you don&rsquo;t need it.</p>
+          <div className="row">
+            <input type="text" readOnly value={recoveryLink} aria-label="Your personal link" onFocus={(e) => e.currentTarget.select()} />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                void navigator.clipboard?.writeText(recoveryLink).then(
+                  () => setCopied(true),
+                  () => setCopied(false),
+                );
+              }}
+            >
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <button type="button" className="link" onClick={onDismissLink}>
+            Hide this
+          </button>
+        </details>
+      )}
+    </>
+  );
+  const hasPanel = ballots.length > 0 || !closed || (!!recoveryLink && !closed);
+
   return (
     <>
-      <header className="band">
+      <header className={`band${wide ? " band-wide" : ""}`}>
         <div className="band-inner">
           <p className="eyebrow">{contest.title}</p>
           <h1>{closed ? "The final verdict" : "Santa's lists so far"}</h1>
@@ -103,62 +167,21 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
         <ReindeerChase />
         <DalaPeek from="right" delay={3} />
       </header>
-      <main className="wrap" id="main">
-        {ballots.length > 0 && (
-          <section className="device-ballots" aria-labelledby="device-ballots-h">
-            <DalaPeek from="top" delay={2} spot="device-left" />
-            <h2 id="device-ballots-h">{ballots.length === 1 ? "Your ballot" : "Ballots on this device"}</h2>
-            {!closed && <p className="muted">Tap Edit to change anyone&rsquo;s picks until voting closes. Handy when kids vote on a parent&rsquo;s phone.</p>}
-            <ul>
-              {ballots.map((b) => (
-                <li key={b.ballotId}>
-                  <span className="who">{b.name}</span>
-                  {!closed && (
-                    <button type="button" className="btn" onClick={() => onEdit(b)} aria-label={`Edit ${b.name}'s votes`}>
-                      Edit
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {!closed && (
-              <button type="button" className="btn primary add-voter" onClick={onVoteAnother}>
-                + Add another voter on this device
-              </button>
-            )}
-          </section>
-        )}
-        {ballots.length === 0 && !closed && (
-          <div className="actions">
-            <button type="button" className="btn primary" onClick={onVoteAnother}>
-              Vote
-            </button>
-          </div>
-        )}
-
-        {recoveryLink && !closed && (
-          <details className="save-link">
-            <summary>Need to edit the newest ballot from a different phone?</summary>
-            <p>Save this link. Anyone with it can change this ballot until voting closes. On this device you don&rsquo;t need it.</p>
-            <div className="row">
-              <input type="text" readOnly value={recoveryLink} aria-label="Your personal link" onFocus={(e) => e.currentTarget.select()} />
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(recoveryLink).then(
-                    () => setCopied(true),
-                    () => setCopied(false),
-                  );
-                }}
-              >
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <button type="button" className="link" onClick={onDismissLink}>
-              Hide this
-            </button>
-          </details>
+      <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
+      <main className="wrap results-wrap" id="main">
+        {/* Phones: the results come first; the ballots on this device fold into one small row. */}
+        {!wide && hasPanel && (
+          ballots.length > 0 ? (
+            <details className="device-compact">
+              <summary>
+                {ballots.length === 1 ? `Your ballot: ${ballots[0]!.name}` : `${ballots.length} ballots on this device`}
+                {!closed && <span className="device-compact-edit">Edit</span>}
+              </summary>
+              {devicePanel}
+            </details>
+          ) : (
+            devicePanel
+          )
         )}
 
         {!results ? (
@@ -177,8 +200,8 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
 
             <h2 className="group-title">Classics</h2>
             <div className="pair">
-              <List title="Nice List" kind="nice" rows={results.classics.nice} verdict={v("classics_nice")} stats={classicStats} empty="A cookie needs at least 3 mentions and more Tops than Bottoms." />
-              <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={classicStats} empty="A cookie needs at least 3 mentions and more Bottoms than Tops." />
+              <List title="Nice List" kind="nice" rows={results.classics.nice} verdict={v("classics_nice")} stats={classicStats} empty="No cookie has more Tops than Bottoms yet." />
+              <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={classicStats} empty="No cookie has more Bottoms than Tops yet." />
             </div>
             {results.classics.middle.length > 0 && (
               <details className="more">
@@ -196,8 +219,8 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
 
             <h2 className="group-title">Newcomers</h2>
             <div className="pair">
-              <List title="Nice List" kind="nice" rows={results.newcomers.nice} verdict={v("newcomers_nice")} stats={(r) => newcomerStats(r, "keep")} empty="A newcomer needs more than half the ballots saying Keep." />
-              <List title="Naughty List" kind="naughty" rows={results.newcomers.naughty} verdict={v("newcomers_naughty")} stats={(r) => newcomerStats(r, "trash")} empty="A newcomer needs more than half the ballots saying Trash." />
+              <List title="Nice List" kind="nice" rows={results.newcomers.nice} verdict={v("newcomers_nice")} stats={(r) => newcomerStats(r, "keep")} empty="No newcomer has more Keeps than Trashes yet." />
+              <List title="Naughty List" kind="naughty" rows={results.newcomers.naughty} verdict={v("newcomers_naughty")} stats={(r) => newcomerStats(r, "trash")} empty="No newcomer has more Trashes than Keeps yet." />
             </div>
 
             <details className="more">
@@ -217,7 +240,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
                   <li key={r.id}>
                     <span>
                       {r.name}
-                      {results.ballots > 0 && r.keep * 2 === results.ballots && <span className="tie">Split decision</span>}
+                      {r.keep > 0 && r.keep === r.trash && <span className="tie">Split decision</span>}
                     </span>
                     <span className="stats">
                       Keep {r.keep} ({pct(r.keepPct)}) · Trash {r.trash} ({pct(r.trashPct)})
@@ -229,6 +252,8 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
           </>
         )}
       </main>
+      {wide && hasPanel && <aside className="side-panel device-panel" aria-label="Ballots on this device">{devicePanel}</aside>}
+      </div>
     </>
   );
 }

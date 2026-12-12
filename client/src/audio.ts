@@ -136,6 +136,7 @@ const RESULTS_PLAYLIST = [WE_WISH_YOU, O_CHRISTMAS_TREE, JOY_TO_THE_WORLD, GOD_R
 const SANTA_SONG: Song = { ...JINGLE_BELLS, bpm: 200 };
 
 const STORE = "cookieVote.music";
+const GAP_MS = 1000; // quiet gap between songs when the page changes
 const VOLUME = 0.05; // keep it low: background only
 
 const freq = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -153,7 +154,8 @@ class Music {
   private trackFailed = false;
   private mode: Mode = "ballot";
   private timer: number | null = null;
-  private songIndex = { ballot: 0, results: 0 };
+  private gapTimer: number | null = null;
+  private songIndex = { ballot: 0, results: -1 }; // results starts at -1: the first visit bumps it to song 0
   private noteIndex = 0;
   private nextTime = 0;
   private song: Song = BALLOT_PLAYLIST[0]!;
@@ -204,8 +206,18 @@ class Music {
 
   setMode(mode: Mode) {
     if (this.mode === mode) return;
+    const prev = this.mode;
     this.mode = mode;
-    this.apply();
+    // Page change: stop what's playing, wait a beat, then start the new page's music.
+    // Coming back to a page starts its next carol rather than replaying the same one.
+    if ((mode === "ballot" || mode === "results") && prev !== "off") this.songIndex[mode]++;
+    if (this.gapTimer !== null) window.clearTimeout(this.gapTimer);
+    this.stopTrack();
+    this.stopSynth();
+    this.gapTimer = window.setTimeout(() => {
+      this.gapTimer = null;
+      this.apply();
+    }, GAP_MS);
     if (mode === "santa") this.hoHoHo();
     else window.speechSynthesis?.cancel();
   }
@@ -247,7 +259,7 @@ class Music {
   }
 
   private apply() {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.gapTimer !== null) return;
     const playing = this.enabled && this.mode !== "off";
     if (playing && this.useTrack()) {
       this.stopSynth();
