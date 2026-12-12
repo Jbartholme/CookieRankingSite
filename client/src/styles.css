@@ -575,13 +575,12 @@ html.printing body { background: #fff; color: #000; }
 .achievement p { margin: 0 0 6px; }
 .achievement .sign { font-family: var(--font-display); font-style: italic; }
 .achievement-close { position: absolute; top: 8px; right: 8px; }
-.achievement-grinch { border-color: #38761d; margin-top: 52px; }
-.achievement-grinch .achievement-kicker { color: #38761d; }
-.achievement-grinch .achievement-badge { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
-.achievement-scandi { border-color: #2a5caa; }
-.achievement-scandi .achievement-kicker { color: #2a5caa; }
-.achievement-scandi .achievement-badge { background: radial-gradient(circle at 35% 30%, #dbe8ff, #8fb3e8); }
-.achievement-scandi .achievement-badge svg { width: 40px; height: auto; }
+.achievement-bottom { border-color: #38761d; }
+.achievement-bottom .achievement-kicker { color: #38761d; }
+.achievement-bottom .achievement-badge { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
+.achievement-heart { margin-top: 52px; }
+.achievement-dala .achievement-badge { background: radial-gradient(circle at 35% 30%, #dbe8ff, #8fb3e8); }
+.achievement-badge svg { width: 40px; height: auto; }
 /* The grump: a clipped box sitting on the card's top edge shows only the head's top half. */
 .grump { position: absolute; left: 64px; bottom: 100%; width: 96px; height: 44px; pointer-events: none; }
 .grump-head { position: absolute; inset: 0; overflow: hidden; }
@@ -593,14 +592,13 @@ html.printing body { background: #fff; color: #000; }
 .coal { display: block; margin: 0 auto -4px; image-rendering: pixelated; }
 .podium-card .coal { position: absolute; z-index: 2; top: -22px; left: 50%; transform: translateX(-50%) rotate(-8deg); filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
 .achievement-badge .coal { margin: 0; }
+.achievement-all { margin: 0 0 10px; text-align: right; }
 .achievement-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .achievement-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1.5px solid var(--gold); background: var(--card); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .achievement-chip:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
-.achievement-chip-grinch { border-color: #38761d; }
-.achievement-chip-scandi { border-color: #2a5caa; }
+.achievement-chip-bottom { border-color: #38761d; }
 .chip-icon { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold)); }
-.achievement-chip-grinch .chip-icon { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
-.achievement-chip-scandi .chip-icon { background: radial-gradient(circle at 35% 30%, #dbe8ff, #8fb3e8); }
+.achievement-chip-bottom .chip-icon { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
 .chip-icon svg { width: 20px; height: auto; }
 @keyframes achievement-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .achievement, .grump-head svg { animation: none; } }

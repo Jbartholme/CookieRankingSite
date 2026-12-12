@@ -6,137 +6,113 @@ import { DalaHorse, DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 import { ReindeerRun } from "./ReindeerRun";
 import { useWide } from "./Ballot";
-import { SCANDI_COOKIES, SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
+import { sprinkleBurst } from "../sprinkles";
+import { earnedBy } from "../achievements";
 import { load, save } from "../storage";
 
-// Ballot ids that have already seen each achievement on this device. The sprinkle one keeps its
-// original key so anyone who closed it before doesn't see it again.
-const SEEN: Record<AchievementKind, string> = {
-  sprinkle: "cookieVote.sprinkleAchievement",
-  grinch: "cookieVote.grinchAchievement",
-  scandi: "cookieVote.scandiAchievement",
-};
-type AchievementKind = "sprinkle" | "grinch" | "scandi";
-const TITLES: Record<AchievementKind, string> = { sprinkle: "Frankie\u2019s Sprinkle Squad", grinch: "Grinch", scandi: "Scandinavian Lover" };
+// Achievements already minimized on this device, as "<achievementId>:<ballotId>". The three
+// earlier achievements map onto these (Sprinkle Squad keeps its id "frankie"), so anyone who closed one keeps it closed.
+const SEEN = "cookieVote.achievementsSeen";
+function loadSeen(): string[] {
+  const seen = load<string[]>(SEEN, []);
+  const legacy: [string, string][] = [
+    ["cookieVote.sprinkleAchievement", "frankie"],
+    ["cookieVote.grinchAchievement", "heart"],
+    ["cookieVote.scandiAchievement", "dala"],
+  ];
+  for (const [key, id] of legacy) for (const ballot of load<string[]>(key, [])) seen.push(`${id}:${ballot}`);
+  return [...new Set(seen)];
+}
 
-const joinNames = (who: string[]) => (who.length === 1 ? who[0]! : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`);
-
-/** Which ballots earned an achievement. Pure, so it is easy to reason about (and test). */
-export function earned(kind: AchievementKind, contest: ContestDto, b: MyBallotDto): boolean {
-  const byId = new Map(contest.cookies.map((k) => [k.id, k.name]));
-  const picks = Object.entries(b.picks).map(([id, ch]) => ({ name: byId.get(id) ?? "", ch }));
-  if (kind === "sprinkle") return picks.some((p) => (p.ch === "top" || p.ch === "keep") && SPRINKLE_COOKIES.has(p.name));
-  if (kind === "grinch") return picks.some((p) => p.ch === "bottom" && SPRINKLE_COOKIES.has(p.name));
-  const tops = picks.filter((p) => p.ch === "top");
-  return tops.length > 0 && tops.every((p) => SCANDI_COOKIES.has(p.name));
+function Badge({ icon, size }: { icon: string; size: "card" | "chip" }) {
+  if (icon === "dala") return <DalaHorse />;
+  if (icon === "coal") return <Coal size={size === "card" ? 34 : 18} />;
+  return <>{icon}</>;
 }
 
 /**
- * Secret achievements, earned per person from their own ballot. Each shows once per person (Close remembers it):
- * - Frankie's Sprinkle Squad: a sprinkle cookie in Top (or Keep for Cornflake Clusters). Sprinkle burst.
- * - Frankie's Naughty List: a sprinkle cookie in Bottom. A pixel grump peeks over the card.
- * - Scandinavian Lover: every Top pick is a Swedish or Norwegian cookie.
+ * Secret achievements (definitions in achievements.ts), earned per person from their own ballot.
+ * A new one opens as a full card; Minimize folds it into a chip that reopens it. Sprinkle Squad
+ * throws sprinkles, and a pixel grump peeks over Heart Two Sizes Too Small.
  */
 function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
-  const [seen, setSeen] = useState<Record<AchievementKind, string[]>>(() => ({
-    sprinkle: load<string[]>(SEEN.sprinkle, []),
-    grinch: load<string[]>(SEEN.grinch, []),
-    scandi: load<string[]>(SEEN.scandi, []),
-  }));
-  const kinds: AchievementKind[] = ["grinch", "sprinkle", "scandi"];
-  // One card per person per achievement: each voter earns their own from their own picks, so a
-  // household can see several cards and one person can earn more than one.
-  // A new achievement opens as a full card. Close folds it into a small chip (remembered on this
-  // device), and tapping the chip opens the card again to reread it.
+  const [seen, setSeen] = useState<string[]>(loadSeen);
   const [reopened, setReopened] = useState<string[]>([]);
-  const all = ballots.flatMap((b) => kinds.filter((kind) => earned(kind, contest, b)).map((kind) => ({ kind, winners: [b], id: `${kind}-${b.ballotId}` })));
+  const all = ballots.flatMap((b) => earnedBy(contest, b).map((a) => ({ a, b, key: `${a.id}:${b.ballotId}` })));
   if (all.length === 0) return null;
-  const isOpen = (c: (typeof all)[number]) => !seen[c.kind].includes(c.winners[0]!.ballotId) || reopened.includes(c.id);
+  const isOpen = (c: (typeof all)[number]) => !seen.includes(c.key) || reopened.includes(c.key);
   const cards = all.filter(isOpen);
   const folded = all.filter((c) => !isOpen(c));
-  const close = (kind: AchievementKind, ids: string[], cardId: string) => {
-    setReopened(reopened.filter((x) => x !== cardId));
-    if (ids.every((id) => seen[kind].includes(id))) return;
-    const next = { ...seen, [kind]: [...new Set([...seen[kind], ...ids])] };
-    save(SEEN[kind], next[kind]);
+  const minimize = (key: string) => {
+    setReopened(reopened.filter((x) => x !== key));
+    if (seen.includes(key)) return;
+    const next = [...seen, key];
+    save(SEEN, next);
     setSeen(next);
   };
   return (
     <>
       {folded.length > 0 && (
         <div className="achievement-chips" aria-label="Achievements">
-          {folded.map((c) => (
-            <button key={c.id} type="button" className={`achievement-chip achievement-chip-${c.kind}`} onClick={() => setReopened([...reopened, c.id])}>
+          {folded.map(({ a, b, key }) => (
+            <button key={key} type="button" className={`achievement-chip achievement-chip-${a.side}`} onClick={() => setReopened([...reopened, key])}>
               <span className="chip-icon" aria-hidden="true">
-                {c.kind === "sprinkle" ? "🏆" : c.kind === "grinch" ? <Coal size={18} /> : <DalaHorse />}
+                <Badge icon={a.icon} size="chip" />
               </span>
               <span>
-                <b>{c.winners[0]!.name}</b> · {TITLES[c.kind]}
+                <b>{b.name}</b> · {a.title}
               </span>
             </button>
           ))}
         </div>
       )}
-      {cards.map(({ kind, winners, id }) => {
-        const who = winners.map((b) => b.name);
-        const names = joinNames(who);
-        const many = who.length > 1;
-        return (
-          <section
-            key={`${kind}-${winners[0]!.ballotId}`}
-            className={`achievement achievement-${kind}`}
-            role="status"
-            aria-live="polite"
-            ref={(el) => {
-              if (el && kind === "sprinkle" && !el.dataset.burst) {
-                el.dataset.burst = "1";
-                window.setTimeout(() => sprinkleBurst(el.querySelector(".achievement-badge") ?? el, 40), 250);
-              }
+      {cards.length > 2 && (
+        <p className="achievement-all">
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              const next = [...new Set([...seen, ...cards.map((c) => c.key)])];
+              save(SEEN, next);
+              setSeen(next);
+              setReopened([]);
             }}
           >
-            {kind === "grinch" && <PixelGrump />}
-            <span className="achievement-badge" aria-hidden="true">
-              {kind === "sprinkle" ? "🏆" : kind === "grinch" ? <Coal size={34} /> : <DalaHorse />}
-            </span>
-            {kind === "sprinkle" && (
-              <div>
-                <p className="achievement-kicker">Achievement unlocked</p>
-                <h2>Frankie&rsquo;s Sprinkle Squad</h2>
-                <p>
-                  Congratulations, {names}! You {many ? "each picked" : "picked"} one of Frankie&rsquo;s favorite cookies.
-                </p>
-                <p>Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!</p>
-                <p className="sign">Love, Frankie</p>
-              </div>
-            )}
-            {kind === "grinch" && (
-              <div>
-                <p className="achievement-kicker">Achievement unlocked</p>
-                <h2>Grinch</h2>
-                <p>
-                  Uh oh, {names}! You put one of Frankie&rsquo;s sprinkle cookies in your Bottom picks, so you{" "}
-                  {many ? "have each" : "have"} made Frankie&rsquo;s naughty list.
-                </p>
-                <p>Those are the cookies she makes with her grandma. Maybe try one more before Christmas?</p>
-                <p className="sign">Signed, Frankie (watching you)</p>
-              </div>
-            )}
-            {kind === "scandi" && (
-              <div>
-                <p className="achievement-kicker">Achievement unlocked</p>
-                <h2>Scandinavian Lover</h2>
-                <p>
-                  Skål, {names}! Every cookie in your Top picks is Swedish or Norwegian. Grandma&rsquo;s recipe box salutes you.
-                </p>
-                <p className="sign">God jul!</p>
-              </div>
-            )}
-            <button type="button" className="link achievement-close" onClick={() => close(kind, winners.map((b) => b.ballotId), id)}>
-              Minimize
-            </button>
-          </section>
-        );
-      })}
+            Minimize all {cards.length}
+          </button>
+        </p>
+      )}
+      {cards.map(({ a, b, key }) => (
+        <section
+          key={key}
+          className={`achievement achievement-${a.side} achievement-${a.id}`}
+          role="status"
+          aria-live="polite"
+          ref={(el) => {
+            if (el && a.id === "frankie" && !el.dataset.burst) {
+              el.dataset.burst = "1";
+              window.setTimeout(() => sprinkleBurst(el.querySelector(".achievement-badge") ?? el, 40), 250);
+            }
+          }}
+        >
+          {a.id === "heart" && <PixelGrump />}
+          <span className="achievement-badge" aria-hidden="true">
+            <Badge icon={a.icon} size="card" />
+          </span>
+          <div>
+            <p className="achievement-kicker">
+              Achievement unlocked · {b.name} · {a.side === "top" ? "Top" : "Bottom"}
+            </p>
+            <h2>{a.title}</h2>
+            <p>{a.message.replace("{name}", b.name)}</p>
+            {a.more && <p>{a.more}</p>}
+            {a.sign && <p className="sign">{a.sign}</p>}
+          </div>
+          <button type="button" className="link achievement-close" onClick={() => minimize(key)}>
+            Minimize
+          </button>
+        </section>
+      ))}
     </>
   );
 }
