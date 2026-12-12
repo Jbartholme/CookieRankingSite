@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 // the cookie vanishes in crumbs and a new one pops up somewhere else.
 // It flies in front of the cards on a fixed layer that ignores taps (pointer-events: none),
 // so every button underneath still works.
-// Point at the reindeer (or tap near it) and it spooks and flies off. Decorative only.
+// Point at the reindeer (or tap near it) and it spooks and flies off. Touch the cookie with the
+// mouse and it bounces away with a little squash. Decorative only.
 // Skipped entirely with reduced motion, and paused when the tab is hidden.
 
 const PX = 4;
@@ -82,7 +83,7 @@ export function SkyChase() {
     const DW = 16 * PX; // reindeer size in CSS px
     const DH = 14 * PX;
     const CS = 8 * PX; // cookie size
-    const cookie = { x: 0, y: 0, vx: 0, t: 0, on: false, respawn: 0.5, pop: 0 };
+    const cookie = { x: 0, y: 0, vx: 0, vy: 0, drift: 0, t: 0, on: false, respawn: 0.5, pop: 0, squash: 0, cool: 0 };
     const deer = { x: -DW, y: 0, vx: 0, vy: 0, phase: "waiting" as Phase, timer: 1.5, step: 0 };
     const crumbs: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
     const pointer = { x: -999, y: -999 };
@@ -91,7 +92,8 @@ export function SkyChase() {
     const popCookie = () => {
       cookie.x = W * (0.08 + Math.random() * 0.84) - CS / 2;
       cookie.y = H * (0.18 + Math.random() * 0.68) - CS / 2;
-      cookie.vx = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10);
+      cookie.vx = cookie.drift = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10);
+      cookie.vy = 0;
       cookie.t = Math.random() * 10;
       cookie.on = true;
       cookie.pop = 0.45;
@@ -111,8 +113,25 @@ export function SkyChase() {
       if (cookie.on) {
         cookie.t += dt;
         cookie.pop = Math.max(0, cookie.pop - dt);
+        cookie.squash = Math.max(0, cookie.squash - dt);
+        cookie.cool = Math.max(0, cookie.cool - dt);
+        // Boing: the pointer touched the cookie, so it hops up and away from it.
+        const hx = cookie.x + CS / 2 - pointer.x;
+        const hy = cookie.y + CS / 2 - pointer.y;
+        if (cookie.cool === 0 && Math.abs(hx) < CS / 2 + 6 && Math.abs(hy) < CS / 2 + 6) {
+          cookie.vx = (hx >= 0 ? 1 : -1) * (140 + Math.random() * 60);
+          cookie.vy = -260;
+          cookie.squash = 0.3;
+          cookie.cool = 0.35;
+        }
+        cookie.vy = cookie.vy < 0 ? Math.min(0, cookie.vy + 520 * dt) : 0; // rises, then floats again
+        cookie.vx += (cookie.drift - cookie.vx) * Math.min(1, 1.5 * dt); // eases back to a lazy drift
         cookie.x += cookie.vx * dt;
-        cookie.y += Math.sin(cookie.t * 1.3) * 14 * dt;
+        cookie.y += cookie.vy * dt + Math.sin(cookie.t * 1.3) * 14 * dt;
+        if (cookie.y < 0) {
+          cookie.y = 0;
+          cookie.vy = 0;
+        }
         if (cookie.x < -CS || cookie.x > W) popCookie();
       } else {
         cookie.respawn -= dt;
@@ -201,7 +220,17 @@ export function SkyChase() {
     const render = () => {
       ctx.clearRect(0, 0, W, H);
       if (cookie.on) {
-        draw(ctx, COOKIE, cookie.x, cookie.y, false);
+        if (cookie.squash > 0) {
+          // Squash and stretch for the bounce: wide and flat first, then tall as it springs up.
+          const k = cookie.squash / 0.3;
+          const sx = k > 0.6 ? 1.25 : 0.85;
+          const sy = k > 0.6 ? 0.75 : 1.2;
+          ctx.save();
+          ctx.translate(cookie.x + CS / 2, cookie.y + CS);
+          ctx.scale(sx, sy);
+          draw(ctx, COOKIE, -CS / 2, -CS, false);
+          ctx.restore();
+        } else draw(ctx, COOKIE, cookie.x, cookie.y, false);
         if (cookie.pop > 0) {
           // Pop! A ring of sparkles that spreads out as the cookie appears.
           ctx.fillStyle = PALETTE.y!;

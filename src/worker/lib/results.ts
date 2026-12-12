@@ -45,7 +45,7 @@ function rank<T extends { rank: number | null; tie: boolean }>(rows: T[], sameKe
 export function computeResults(input: ComputeInput): ResultsDto {
   const { cookies, tallies, ballots } = input;
 
-  // Classics use net score. With ~30 voters each giving only 3 Top and 3 Bottom
+  // Classics use net score. With ~30 voters each giving only 3 to 5 Top and Bottom
   // across 23 cookies, a "50% of voters" rule could almost never trigger.
   const classics: ClassicRow[] = cookies
     .filter((c) => c.grp === "classic")

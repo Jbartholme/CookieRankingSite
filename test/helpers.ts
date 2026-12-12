@@ -91,8 +91,8 @@ export function picksFor(
   const classics = cookies.filter((c) => c.grp === "classic");
   const newcomers = cookies.filter((c) => c.grp === "newcomer");
   const picks: Record<string, Choice> = {};
-  for (const i of opts.top ?? [0, 1, 2]) picks[classics[i]!.id] = "top";
-  for (const i of opts.bottom ?? [classics.length - 3, classics.length - 2, classics.length - 1]) picks[classics[i]!.id] = "bottom";
+  for (const i of opts.top ?? [0, 1, 2, 3, 4]) picks[classics[i]!.id] = "top";
+  for (const i of opts.bottom ?? [1, 2, 3, 4, 5].map((n) => classics.length - n)) picks[classics[i]!.id] = "bottom";
   newcomers.forEach((c, i) => {
     const n = opts.newcomers ?? "keep";
     picks[c.id] = Array.isArray(n) ? n[i]! : n;

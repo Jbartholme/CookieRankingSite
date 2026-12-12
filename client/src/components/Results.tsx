@@ -2,64 +2,154 @@ import { useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
-import { DalaPeek } from "./DalaPeek";
+import { DalaHorse, DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 import { useWide } from "./Ballot";
-import { SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
+import { SCANDI_COOKIES, SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
 import { load, save } from "../storage";
 
-const SEEN = "cookieVote.sprinkleAchievement";
+// Ballot ids that have already seen each achievement on this device. The sprinkle one keeps its
+// original key so anyone who closed it before doesn't see it again.
+const SEEN: Record<AchievementKind, string> = {
+  sprinkle: "cookieVote.sprinkleAchievement",
+  grinch: "cookieVote.grinchAchievement",
+  scandi: "cookieVote.scandiAchievement",
+};
+type AchievementKind = "sprinkle" | "grinch" | "scandi";
+
+const joinNames = (who: string[]) => (who.length === 1 ? who[0]! : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`);
+
+/** Which ballots earned an achievement. Pure, so it is easy to reason about (and test). */
+export function earned(kind: AchievementKind, contest: ContestDto, b: MyBallotDto): boolean {
+  const byId = new Map(contest.cookies.map((k) => [k.id, k.name]));
+  const picks = Object.entries(b.picks).map(([id, ch]) => ({ name: byId.get(id) ?? "", ch }));
+  if (kind === "sprinkle") return picks.some((p) => (p.ch === "top" || p.ch === "keep") && SPRINKLE_COOKIES.has(p.name));
+  if (kind === "grinch") return picks.some((p) => p.ch === "bottom" && SPRINKLE_COOKIES.has(p.name));
+  const tops = picks.filter((p) => p.ch === "top");
+  return tops.length > 0 && tops.every((p) => SCANDI_COOKIES.has(p.name));
+}
 
 /**
- * Secret achievement: a ballot on this device picked one of Frankie's sprinkle cookies as a
- * favorite (in its Top 3, or Keep for Cornflake Clusters).
- * Shows once per ballot (dismissing it remembers that on this device), with a sprinkle burst.
+ * Secret achievements for the ballots on this device, each shown once per ballot (Close remembers it):
+ * - Frankie's Sprinkle Squad: a sprinkle cookie in Top (or Keep for Cornflake Clusters). Sprinkle burst.
+ * - Frankie's Naughty List: a sprinkle cookie in Bottom. A pixel grump peeks over the card.
+ * - Scandinavian Lover: every Top pick is a Swedish or Norwegian cookie.
  */
-function SprinkleAchievement({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
-  const sprinkleIds = new Set(contest.cookies.filter((k) => SPRINKLE_COOKIES.has(k.name)).map((k) => k.id));
-  const [seen, setSeen] = useState<string[]>(() => load<string[]>(SEEN, []));
-  const winners = ballots.filter((b) => !seen.includes(b.ballotId) && Object.entries(b.picks).some(([id, ch]) => (ch === "top" || ch === "keep") && sprinkleIds.has(id)));
-  if (winners.length === 0) return null;
-  const who = winners.map((b) => b.name);
-  const names = who.length === 1 ? who[0] : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`;
+function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
+  const [seen, setSeen] = useState<Record<AchievementKind, string[]>>(() => ({
+    sprinkle: load<string[]>(SEEN.sprinkle, []),
+    grinch: load<string[]>(SEEN.grinch, []),
+    scandi: load<string[]>(SEEN.scandi, []),
+  }));
+  const kinds: AchievementKind[] = ["grinch", "sprinkle", "scandi"];
+  const cards = kinds
+    .map((kind) => ({ kind, winners: ballots.filter((b) => !seen[kind].includes(b.ballotId) && earned(kind, contest, b)) }))
+    .filter((c) => c.winners.length > 0);
+  if (cards.length === 0) return null;
+  const close = (kind: AchievementKind, ids: string[]) => {
+    const next = { ...seen, [kind]: [...seen[kind], ...ids] };
+    save(SEEN[kind], next[kind]);
+    setSeen(next);
+  };
   return (
-    <section
-      className="achievement"
-      role="status"
-      aria-live="polite"
-      ref={(el) => {
-        if (el && !el.dataset.burst) {
-          el.dataset.burst = "1";
-          window.setTimeout(() => sprinkleBurst(el.querySelector(".achievement-badge") ?? el, 40), 250);
-        }
-      }}
-    >
-      <span className="achievement-badge" aria-hidden="true">
-        🏆
+    <>
+      {cards.map(({ kind, winners }) => {
+        const who = winners.map((b) => b.name);
+        const names = joinNames(who);
+        const many = who.length > 1;
+        return (
+          <section
+            key={kind}
+            className={`achievement achievement-${kind}`}
+            role="status"
+            aria-live="polite"
+            ref={(el) => {
+              if (el && kind === "sprinkle" && !el.dataset.burst) {
+                el.dataset.burst = "1";
+                window.setTimeout(() => sprinkleBurst(el.querySelector(".achievement-badge") ?? el, 40), 250);
+              }
+            }}
+          >
+            {kind === "grinch" && <PixelGrump />}
+            <span className="achievement-badge" aria-hidden="true">
+              {kind === "sprinkle" ? "🏆" : kind === "grinch" ? <Coal size={34} /> : <DalaHorse />}
+            </span>
+            {kind === "sprinkle" && (
+              <div>
+                <p className="achievement-kicker">Achievement unlocked</p>
+                <h2>Frankie&rsquo;s Sprinkle Squad</h2>
+                <p>
+                  Congratulations, {names}! You {many ? "each picked" : "picked"} one of Frankie&rsquo;s favorite cookies.
+                </p>
+                <p>Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!</p>
+                <p className="sign">Love, Frankie</p>
+              </div>
+            )}
+            {kind === "grinch" && (
+              <div>
+                <p className="achievement-kicker">Achievement unlocked</p>
+                <h2>Grinch</h2>
+                <p>
+                  Uh oh, {names}! You put one of Frankie&rsquo;s sprinkle cookies in your Bottom picks, so you{" "}
+                  {many ? "have each" : "have"} made Frankie&rsquo;s naughty list.
+                </p>
+                <p>Those are the cookies she makes with her grandma. Maybe try one more before Christmas?</p>
+                <p className="sign">Signed, Frankie (watching you)</p>
+              </div>
+            )}
+            {kind === "scandi" && (
+              <div>
+                <p className="achievement-kicker">Achievement unlocked</p>
+                <h2>Scandinavian Lover</h2>
+                <p>
+                  Skål, {names}! Every cookie in your Top picks is Swedish or Norwegian. Grandma&rsquo;s recipe box salutes you.
+                </p>
+                <p className="sign">God jul!</p>
+              </div>
+            )}
+            <button type="button" className="link achievement-close" onClick={() => close(kind, winners.map((b) => b.ballotId))}>
+              Close
+            </button>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+// An original 8-bit green holiday grump who peeks over the top edge of the naughty-list card:
+// the head sits in a clipped box above the card (so only the eyes up show), hands grip the edge.
+const GRUMP = [
+  "....gggggggg....",
+  "..gggggggggggg..",
+  ".gggggggggggggg.",
+  ".gGGGggggggGGGg.",
+  "gggGGGggggGGGggg",
+  "ggyyKKggggKKyygg",
+  "ggyyyyggggyyyygg",
+  "gggggggnnggggggg",
+  "ggnggggggggggngg",
+  "gggnnnnnnnnnnggg",
+];
+const HAND = [".gg.", "gggg", "gGgG"];
+const GRUMP_COLORS: Record<string, string> = { g: "#6aa84f", G: "#38761d", y: "#f1e05a", K: "#1b1b1b", n: "#274e13" };
+const pixels = (rows: string[]) =>
+  rows.flatMap((row, y) => [...row].map((c, x) => (GRUMP_COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={GRUMP_COLORS[c]} /> : null)));
+function PixelGrump() {
+  return (
+    <span className="grump" aria-hidden="true">
+      <span className="grump-head">
+        <svg viewBox="0 0 16 10" width="96" height="60" shapeRendering="crispEdges" focusable="false">
+          {pixels(GRUMP)}
+        </svg>
       </span>
-      <div>
-        <p className="achievement-kicker">Achievement unlocked</p>
-        <h2>Frankie&rsquo;s Sprinkle Squad</h2>
-        <p>
-          Congratulations, {names}! You {who.length > 1 ? "each picked" : "picked"} one of Frankie&rsquo;s favorite cookies.
-        </p>
-        <p>
-          Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!
-        </p>
-        <p className="sign">Love, Frankie</p>
-      </div>
-      <button
-        type="button"
-        className="link achievement-close"
-        onClick={() => {
-          const next = [...seen, ...winners.map((b) => b.ballotId)];
-          save(SEEN, next);
-          setSeen(next);
-        }}
-      >
-        Close
-      </button>
-    </section>
+      <svg className="grump-hand grump-hand-l" viewBox="0 0 4 3" width="24" height="18" shapeRendering="crispEdges" focusable="false">
+        {pixels(HAND)}
+      </svg>
+      <svg className="grump-hand grump-hand-r" viewBox="0 0 4 3" width="24" height="18" shapeRendering="crispEdges" focusable="false">
+        {pixels(HAND)}
+      </svg>
+    </span>
   );
 }
 
@@ -78,6 +168,28 @@ const CROWN = [
   "yyyyyyyyyyy",
 ];
 const CROWN_COLORS: Record<string, string> = { y: "#f4c430", r: "#c8102e", g: "#2e8b3d" };
+
+// A lump of coal for the Naughty list's "winner": it won at not being good.
+const COAL = [
+  "...kkkk...",
+  ".kkKkkkkk.",
+  "kkKkkkKkkk",
+  "kkkkkkkKkk",
+  "kKkkkkkkkk",
+  ".kkkkKkkk.",
+  "...kkkk...",
+];
+const COAL_COLORS: Record<string, string> = { k: "#2b2b2b", K: "#6b6b6b" };
+function Coal({ size = 30 }: { size?: number }) {
+  return (
+    <svg className="coal" viewBox="0 0 10 7" width={size} height={(size * 7) / 10} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      {COAL.flatMap((row, y) =>
+        [...row].map((c, x) => (COAL_COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={COAL_COLORS[c]} /> : null)),
+      )}
+    </svg>
+  );
+}
+
 function Crown() {
   return (
     <svg className="crown" viewBox="0 0 11 6" width="44" height="24" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
@@ -118,7 +230,7 @@ function List<T extends Row>({
           <ol className="podium">
             {podium.map((r) => (
               <li key={r.id} className={`podium-card${r.rank === 1 ? " winner" : ""}`}>
-                {r.rank === 1 && <Crown />}
+                {r.rank === 1 && (kind === "naughty" ? <Coal size={44} /> : <Crown />)}
                 <span className="medal" aria-label={`Rank ${r.rank}${r.tie ? ", tie" : ""}`}>
                   {r.rank}
                 </span>
@@ -247,7 +359,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       </header>
       <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
       <main className="wrap results-wrap" id="main">
-        <SprinkleAchievement contest={contest} ballots={ballots} />
+        <Achievements contest={contest} ballots={ballots} />
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}
         {!wide && hasPanel && (
           ballots.length > 0 ? (
