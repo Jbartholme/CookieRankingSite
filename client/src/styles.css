@@ -362,9 +362,17 @@ input[type="text"] {
 .more h3 { font-family: var(--font-display); font-weight: 400; font-size: 18px; margin: 12px 0 6px; }
 .plain { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .plain li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-.save-link { background: var(--card); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin: 0 0 20px; }
-.save-link h2 { font-family: var(--font-display); font-weight: 400; margin: 0 0 6px; font-size: 22px; }
+.save-link { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; margin: 0 0 20px; }
+.save-link summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.save-link[open] { padding-bottom: 14px; }
 .save-link p { margin: 0 0 10px; color: var(--muted); }
+.device-ballots { background: var(--card); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin: 0 0 20px; }
+.device-ballots h2 { font-family: var(--font-display); font-weight: 400; margin: 0 0 4px; font-size: 22px; }
+.device-ballots .muted { margin: 0 0 10px; }
+.device-ballots ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.device-ballots li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.device-ballots .who { font-weight: 700; overflow-wrap: anywhere; }
+.add-voter { width: 100%; }
 
 .music-toggle {
   /* absolute, not fixed: it sits in the green band and scrolls away with it, so it never covers a card */

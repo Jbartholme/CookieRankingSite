@@ -227,10 +227,10 @@ export function App() {
         <LiveResults
           contest={contest}
           initial={initialResults}
-          canEdit={mine.length > 0}
+          ballots={mine}
           recoveryLink={recoveryLink}
           onDismissLink={() => setRecoveryLink(null)}
-          onChangeVotes={() => (mine.length > 1 ? setDialog("choose") : mine[0] && edit(mine[0]))}
+          onEdit={edit}
           onVoteAnother={voteAnother}
         />
       )}
