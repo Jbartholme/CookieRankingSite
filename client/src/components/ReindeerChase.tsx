@@ -263,6 +263,7 @@ export function ReindeerChase() {
     window.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     window.addEventListener("resize", resize);
+    draw(); // one frame right away, so the scene is there even before it scrolls into view
     start();
 
     return () => {

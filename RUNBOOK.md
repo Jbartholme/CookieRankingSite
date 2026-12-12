@@ -55,6 +55,20 @@ prints is the fallback.
 **Never commit secrets.** This repo is public. Secrets live only in Cloudflare (`wrangler secret put`)
 and in your local `.dev.vars`, which git ignores.
 
+## 2b. Preview the results page with pretend votes
+
+Results only show to people who have voted. To see the page before anyone has:
+
+```
+npm run demo -- --remote            # adds 18 pretend ballots named Demo Elf 1, Demo Elf 2, ...
+```
+
+Open the site, tap **I already voted**, enter `Demo Elf 1`. **Before you share the link with family:**
+
+```
+npm run demo -- --remote --clear    # removes only the pretend ballots; real ones are never touched
+```
+
 ## 3. Rename a cookie or change its description
 
 Edit its `"name"` or `"description"` (one short line, 80 characters max) in `contests/2026-christmas.json` (leave `"key"` alone), then:

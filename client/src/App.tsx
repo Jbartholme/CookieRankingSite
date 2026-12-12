@@ -239,6 +239,7 @@ export function App() {
           onClose={() => setDialog(null)}
           onViewer={() => {
             setDialog(null);
+            window.scrollTo(0, 0); // the link sits at the bottom of the ballot; start results at the top
             void goResults();
           }}
           onClaimed={async () => {

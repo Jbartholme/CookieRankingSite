@@ -18,6 +18,7 @@
     "music": "tsx scripts/music.ts",
     "og": "tsx scripts/og.ts",
     "setup": "tsx scripts/setup.ts",
+    "demo": "tsx scripts/demo.ts",
     "dev:offline": "npm run build && tsx scripts/dev-offline.ts"
   },
   "dependencies": {
