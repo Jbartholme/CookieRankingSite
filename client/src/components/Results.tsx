@@ -5,6 +5,63 @@ import { Photo } from "./Photo";
 import { DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 import { useWide } from "./Ballot";
+import { SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
+import { load, save } from "../storage";
+
+const SEEN = "cookieVote.sprinkleAchievement";
+
+/**
+ * Secret achievement: a ballot on this device picked one of Frankie's sprinkle cookies as a
+ * favorite (in its Top 3, or Keep for Cornflake Clusters).
+ * Shows once per ballot (dismissing it remembers that on this device), with a sprinkle burst.
+ */
+function SprinkleAchievement({ contest, ballots }: { contest: ContestDto; ballots: MyBallotDto[] }) {
+  const sprinkleIds = new Set(contest.cookies.filter((k) => SPRINKLE_COOKIES.has(k.name)).map((k) => k.id));
+  const [seen, setSeen] = useState<string[]>(() => load<string[]>(SEEN, []));
+  const winners = ballots.filter((b) => !seen.includes(b.ballotId) && Object.entries(b.picks).some(([id, ch]) => (ch === "top" || ch === "keep") && sprinkleIds.has(id)));
+  if (winners.length === 0) return null;
+  const who = winners.map((b) => b.name);
+  const names = who.length === 1 ? who[0] : `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}`;
+  return (
+    <section
+      className="achievement"
+      role="status"
+      aria-live="polite"
+      ref={(el) => {
+        if (el && !el.dataset.burst) {
+          el.dataset.burst = "1";
+          window.setTimeout(() => sprinkleBurst(el.querySelector(".achievement-badge") ?? el, 40), 250);
+        }
+      }}
+    >
+      <span className="achievement-badge" aria-hidden="true">
+        🏆
+      </span>
+      <div>
+        <p className="achievement-kicker">Achievement unlocked</p>
+        <h2>Frankie&rsquo;s Sprinkle Squad</h2>
+        <p>
+          Congratulations, {names}! You {who.length > 1 ? "each picked" : "picked"} one of Frankie&rsquo;s favorite cookies.
+        </p>
+        <p>
+          Her favorites are the ones she gets to make with her grandma, with lots and lots of sprinkles on top. Thank you for picking them!
+        </p>
+        <p className="sign">Love, Frankie</p>
+      </div>
+      <button
+        type="button"
+        className="link achievement-close"
+        onClick={() => {
+          const next = [...seen, ...winners.map((b) => b.ballotId)];
+          save(SEEN, next);
+          setSeen(next);
+        }}
+      >
+        Close
+      </button>
+    </section>
+  );
+}
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Net ${r.net > 0 ? "+" : ""}${r.net}`;
@@ -190,6 +247,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       </header>
       <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
       <main className="wrap results-wrap" id="main">
+        <SprinkleAchievement contest={contest} ballots={ballots} />
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}
         {!wide && hasPanel && (
           ballots.length > 0 ? (
@@ -212,6 +270,9 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             <p className="tally">
               <strong>{results.ballots}</strong> ballot{results.ballots === 1 ? "" : "s"} cast
               {!closed && <span className={`live-dot ${live}`}>{live === "live" ? "Live" : "Updating"}</span>}
+              <a className="votes-link" href="/votes">
+                See who voted for what &rarr;
+              </a>
             </p>
             {results.ballots > 0 && results.ballots < EARLY_RESULTS_UNDER && (
               <p className="notice">

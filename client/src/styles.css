@@ -524,13 +524,41 @@ html.printing body { background: #fff; color: #000; }
 .crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
 .list .podium { margin-top: 18px; }
 
-/* "Who voted for what" page (/votes) */
-.host { max-width: 1100px; padding-block: 24px 48px; }
-.host h1 { font-family: var(--font-display); font-weight: 400; margin: 0 0 4px; }
-.host .row { display: flex; gap: 8px; max-width: 420px; }
-.host-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.host-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.host-table th, .host-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.host-table thead th { font-family: var(--font-mono); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.host-table tbody th { white-space: nowrap; }
-.host-table .when { white-space: nowrap; color: var(--muted); font-size: 12px; }
+/* "Who voted for what" page (/votes): name column frozen, picks scroll sideways. */
+.votes { max-width: 1200px; }
+.band-link { color: inherit; }
+.votes-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.votes-board { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.votes-board th, .votes-board td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: left; }
+.votes-board tbody tr:last-child > * { border-bottom: 0; }
+.votes-board thead th { font-family: var(--font-mono); font-weight: 500; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.votes-board .vgroup-top { color: var(--yes); }
+.votes-board .vgroup-bottom { color: var(--berry); }
+.votes-board td.vgroup { color: inherit; border-left: 1px dashed var(--line); }
+.votes-board .vname { position: sticky; left: 0; z-index: 1; background: var(--card); font-family: var(--font-display); font-weight: 400; font-size: 18px; min-width: 110px; max-width: 160px; overflow-wrap: anywhere; box-shadow: 6px 0 8px -6px rgba(0, 0, 0, 0.25); }
+.votes-board thead .vname { font-family: var(--font-mono); font-size: 12px; }
+.vchips { display: flex; gap: 8px; }
+.vchip { display: grid; grid-template-rows: 48px auto auto; justify-items: center; gap: 4px; width: 92px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.vchip-photo { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 40%, var(--card), var(--line)); }
+.vchip-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vchip-name { font-size: 12px; line-height: 1.2; text-align: center; font-weight: 700; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.vchip-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.vchip-keep { border-color: var(--yes); }
+.vchip-keep .vchip-tag { color: var(--yes); }
+.vchip-trash { border-color: var(--berry); }
+.vchip-trash .vchip-tag { color: var(--berry); }
+.votes-link { margin-left: auto; font-size: 14px; color: var(--berry); font-weight: 700; }
+@media (max-width: 600px) { .votes-board .vname { min-width: 84px; max-width: 110px; font-size: 16px; padding-inline: 10px; } }
+
+/* Sprinkle burst (sprinkles.ts) and Frankie's achievement (Results.tsx). */
+.sprinkle-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.sprinkle { position: absolute; width: 4px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.achievement { position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; margin: 0 0 20px; padding: 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); animation: achievement-in 0.6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.achievement-badge { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15); }
+.achievement-kicker { margin: 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.achievement h2 { margin: 2px 0 6px; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+.achievement p { margin: 0 0 6px; }
+.achievement .sign { font-family: var(--font-display); font-style: italic; }
+.achievement-close { position: absolute; top: 8px; right: 8px; }
+@keyframes achievement-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .achievement { animation: none; } }
