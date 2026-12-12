@@ -17,28 +17,31 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { BUCKET, DB_NAME, parseArgs } from "./lib/wrangler";
+import { BUCKET, DB_NAME, WRANGLER, bin, parseArgs } from "./lib/wrangler";
 
 const root = path.resolve(import.meta.dirname, "..");
 const configPath = path.join(root, "wrangler.jsonc");
 const ZERO_ID = "00000000-0000-0000-0000-000000000000";
 const TEST_SITE_KEY = "1x00000000000000000000BB";
 const SECRETS = ["COOKIE_SECRET", "IP_SALT", "TURNSTILE_SECRET"] as const;
-const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+// Run CLIs with node directly (see bin() in lib/wrangler.ts for why not npx/npm).
+const [node, wranglerJs] = WRANGLER;
+const [, tsxJs] = bin("tsx", "dist/cli.mjs");
+const [, viteJs] = bin("vite", "bin/vite.js");
 
 const { flags } = parseArgs(process.argv.slice(2));
 const contestFile = typeof flags.get("contest") === "string" ? (flags.get("contest") as string) : "contests/2026-christmas.json";
 
 /** Runs wrangler and returns stdout. Throws on a non-zero exit. */
 function wranglerOut(args: string[]): string {
-  return execFileSync(npx, ["wrangler", ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync(node, [wranglerJs, ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 /** Runs a command with the terminal attached (for prompts and progress). Exits the script if it fails. */
-function run(bin: string, args: string[]): void {
-  const r = spawnSync(bin, args, { cwd: root, stdio: "inherit" });
+function run(label: string, args: string[]): void {
+  const r = spawnSync(node, args, { cwd: root, stdio: "inherit" });
+  if (r.error) throw r.error;
   if (r.status !== 0) {
-    console.error(`\nStopped: "${[bin, ...args].join(" ")}" failed. Fix the error above, then run npm run setup again.`);
+    console.error(`\nStopped: "${label}" failed. Fix the error above, then run npm run setup again.`);
     process.exit(r.status ?? 1);
   }
 }
@@ -83,8 +86,10 @@ async function main() {
   // whoami exits 0 even when signed out, so read what it says.
   const who = wranglerOut(["whoami"]);
   if (/not authenticated/i.test(who)) {
-    console.log("Not signed in yet. A browser window will open.");
-    run(npx, ["wrangler", "login"]);
+    console.log("Not signed in yet. Wrangler will print a link and a code: open the link, enter the code, approve.");
+    // --device prints a link and a code instead of relying on a popup and a localhost callback,
+    // which often fails on Windows. Open the link in any signed-in browser and enter the code.
+    run("wrangler login", [wranglerJs, "login", "--device"]);
   } else console.log(who.split("\n").find((l) => /logged in/i.test(l)) ?? "Signed in.");
 
   step(2, `D1 database "${DB_NAME}"`);
@@ -96,7 +101,7 @@ async function main() {
     let db = find();
     if (db) console.log("Found the existing database.");
     else {
-      run(npx, ["wrangler", "d1", "create", DB_NAME, "--location", "wnam"]);
+      run("wrangler d1 create", [wranglerJs, "d1", "create", DB_NAME, "--location", "wnam"]);
       db = find();
     }
     if (!db) throw new Error("The database was created but its id could not be read. Paste it into wrangler.jsonc by hand.");
@@ -107,7 +112,7 @@ async function main() {
   step(3, `R2 bucket "${BUCKET}"`);
   const buckets = wranglerOut(["r2", "bucket", "list"]);
   if (new RegExp(`name:\\s+${BUCKET}\\b`).test(buckets)) console.log("Found the existing bucket.");
-  else run(npx, ["wrangler", "r2", "bucket", "create", BUCKET]);
+  else run("wrangler r2 bucket create", [wranglerJs, "r2", "bucket", "create", BUCKET]);
 
   step(4, "Turnstile (bot check)");
   if (readConfig().includes(TEST_SITE_KEY)) {
@@ -139,11 +144,11 @@ async function main() {
   }
 
   step(5, "Database tables and cookies");
-  run(npx, ["wrangler", "d1", "migrations", "apply", DB_NAME, "--remote"]);
-  run(npm, ["run", "seed", "--", "--remote", contestFile]);
+  run("wrangler d1 migrations apply", [wranglerJs, "d1", "migrations", "apply", DB_NAME, "--remote"]);
+  run("seed", [tsxJs, "scripts/seed.ts", "--remote", contestFile]);
 
   step(6, "Build and deploy");
-  const deployArgs = ["wrangler", "deploy"];
+  const deployArgs = [wranglerJs, "deploy"];
   let tmp = "";
   if (Object.keys(secrets).length) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cookie-vote-"));
@@ -153,8 +158,8 @@ async function main() {
     console.log(`Uploading ${Object.keys(secrets).join(", ")} with this deploy.`);
   }
   try {
-    run(npm, ["run", "build"]);
-    run(npx, deployArgs);
+    run("vite build", [viteJs, "build"]);
+    run("wrangler deploy", deployArgs);
   } finally {
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   }
