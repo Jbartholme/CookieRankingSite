@@ -500,3 +500,7 @@ html.printing body { background: #fff; color: #000; }
 .device-compact[open] { padding-bottom: 12px; }
 .device-compact .device-ballots { background: none; border: 0; padding: 0; margin: 0 0 8px; }
 .device-compact .device-ballots h2 { display: none; }
+
+/* Flying reindeer layer (SkyChase.tsx): fixed behind the whole page, never takes clicks. */
+.sky-chase { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; image-rendering: pixelated; opacity: 0.9; }
+@media print { .sky-chase { display: none; } }
