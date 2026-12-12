@@ -309,6 +309,18 @@ input[type="text"] {
   text-align: center;
 }
 .santa-sprite { width: min(60vw, 240px); height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* Santa dances: hop, sway and wiggle in chunky 8-bit steps. (Reduced motion turns every animation off.) */
+.santa-sprite { animation: santa-dance 1.2s steps(1) infinite; transform-origin: 50% 100%; }
+@keyframes santa-dance {
+  0%    { transform: translate(0, 0) rotate(0deg); }
+  12.5% { transform: translate(-6%, -8%) rotate(-8deg); }
+  25%   { transform: translate(-10%, 0) rotate(-4deg) scaleY(0.95); }
+  37.5% { transform: translate(-4%, -12%) rotate(6deg); }
+  50%   { transform: translate(0, 0) rotate(0deg) scaleX(-1); }
+  62.5% { transform: translate(6%, -8%) rotate(8deg) scaleX(-1); }
+  75%   { transform: translate(10%, 0) rotate(4deg) scaleX(-1) scaleY(0.95); }
+  87.5% { transform: translate(4%, -12%) rotate(-6deg) scaleX(-1); }
+}
 .santa-text { font-family: var(--font-pixel); font-size: clamp(11px, 3.4vw, 16px); line-height: 1.8; margin: 0; min-height: 2em; color: #e0b25a; }
 .caret { display: inline-block; width: 0.6em; background: #e0b25a; animation: blink 0.8s steps(1) infinite; margin-left: 2px; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -412,3 +424,58 @@ html.printing body { background: #fff; color: #000; }
   .print-page { padding: 0; }
   .qr { width: 4.5in; }
 }
+
+/* ---- Hidden Dala horses (DalaPeek.tsx) ---- */
+.band, .steps, .device-ballots, .foot { position: relative; }
+.band { overflow: hidden; }
+.dala { position: absolute; overflow: hidden; pointer-events: auto; z-index: 1; }
+.dala-horse { display: block; width: 48px; height: 37px; }
+.dala-horse svg { display: block; image-rendering: pixelated; }
+/* Peeking up over the top edge of its parent. */
+.dala-top { bottom: 100%; right: 22px; width: 48px; height: 37px; }
+.dala-top .dala-horse { transform: translateY(100%); animation: dala-up 13s ease-in-out infinite; }
+/* Sliding in from the left edge, facing in. */
+.dala-left { left: 0; bottom: 42px; width: 48px; height: 37px; }
+.dala-left .dala-horse { transform: translateX(-100%); animation: dala-in-left 15s ease-in-out infinite; }
+/* Sliding in from the right edge, flipped to face in. */
+.dala-right { right: 0; top: 30%; width: 48px; height: 37px; }
+.dala-right .dala-horse { transform: translateX(100%) scaleX(-1); animation: dala-in-right 17s ease-in-out infinite; }
+.dala-d2 .dala-horse { animation-delay: -5s; }
+.dala-d3 .dala-horse { animation-delay: -9s; }
+/* Hovering where a horse hides coaxes it out. */
+.dala:hover .dala-horse { animation-play-state: paused; }
+.dala-top:hover .dala-horse { transform: translateY(0); }
+.dala-left:hover .dala-horse { transform: translateX(0); }
+.dala-right:hover .dala-horse { transform: translateX(0) scaleX(-1); }
+.foot-left { left: 0; right: auto; }
+.device-left { right: auto; left: 22px; }
+
+@keyframes dala-up {
+  0%, 52% { transform: translateY(100%); }
+  56% { transform: translateY(45%); }
+  62% { transform: translateY(45%); }
+  64% { transform: translateY(30%); }
+  70% { transform: translateY(30%); }
+  74%, 100% { transform: translateY(100%); }
+}
+@keyframes dala-in-left {
+  0%, 50% { transform: translateX(-100%); }
+  55% { transform: translateX(-45%); }
+  60% { transform: translateX(-45%) rotate(-6deg); }
+  66% { transform: translateX(-40%); }
+  71%, 100% { transform: translateX(-100%); }
+}
+@keyframes dala-in-right {
+  0%, 48% { transform: translateX(100%) scaleX(-1); }
+  53% { transform: translateX(45%) scaleX(-1); }
+  60% { transform: translateX(45%) scaleX(-1) rotate(6deg); }
+  66% { transform: translateX(40%) scaleX(-1); }
+  70%, 100% { transform: translateX(100%) scaleX(-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dala .dala-horse { animation: none; }
+  .dala-top .dala-horse { transform: translateY(45%); }
+  .dala-left .dala-horse { transform: translateX(-45%); }
+  .dala-right .dala-horse { transform: translateX(45%) scaleX(-1); }
+}
+@media print { .dala { display: none; } }

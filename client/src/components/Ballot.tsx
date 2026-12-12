@@ -4,6 +4,7 @@ import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
 import { music } from "../audio";
 import { Photo } from "./Photo";
+import { DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 
 type Tab = "all" | "classic" | "newcomer";
@@ -164,6 +165,7 @@ export function Ballot(props: BallotProps) {
           </p>
         </div>
         <ReindeerChase />
+        <DalaPeek from="left" />
       </header>
 
       <div className={`ballot-layout${wide && !closed ? " with-panel" : ""}`}>
@@ -188,6 +190,7 @@ export function Ballot(props: BallotProps) {
         )}
 
         <ol className="steps">
+          <DalaPeek from="top" delay={2} />
           <li><b>1</b><span>Browse the plate. Tap a photo to see it bigger.</span></li>
           <li><b>2</b><span>Classics: tap Top on your {CLASSIC_PICKS} favorites and Bottom on your {CLASSIC_PICKS} least favorites.</span></li>
           <li><b>3</b><span>Newcomers: tap Keep or Trash on each one.</span></li>

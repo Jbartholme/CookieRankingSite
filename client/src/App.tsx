@@ -11,6 +11,7 @@ import { Dialog } from "./components/Dialog";
 import { MusicToggle } from "./components/MusicToggle";
 import { Results } from "./components/Results";
 import { Santa } from "./components/Santa";
+import { DalaPeek } from "./components/DalaPeek";
 import { Snow } from "./components/Snow";
 
 // One page, no reloads, so the music never stops between screens.
@@ -109,17 +110,18 @@ export function App() {
     })();
   }, [goResults]);
 
-  // Music: the 8-bit tune on the Santa screen, the main music elsewhere.
+  // Music: the 8-bit tune on the Santa screen, separate carol sets on voting and results.
   useEffect(() => {
-    music.setMode(view === "santa" ? "santa" : "main");
+    music.setMode(view === "santa" ? "santa" : view === "results" ? "results" : "ballot");
+    if (view === "snow") music.snowfall();
   }, [view]);
 
-  // ---- Santa screen: at least 3 s (1 s with reduced motion), and until results are in ----
+  // ---- Santa screen: Santa dances at least 8 s (1 s with reduced motion), and until results are in ----
   useEffect(() => {
     if (view !== "santa") return;
     let cancelled = false;
     (async () => {
-      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 3000)]);
+      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 8000)]);
       if (cancelled) return;
       if (r) setInitialResults(r);
       setView("results");
@@ -266,6 +268,7 @@ export function App() {
         </Dialog>
       )}
       <footer className="foot">
+        {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
         <a href="/audio/CREDITS.md">Music credits</a>
       </footer>
       <MusicToggle />

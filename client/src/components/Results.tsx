@@ -2,6 +2,7 @@ import { useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
+import { DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -100,10 +101,12 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
           </p>
         </div>
         <ReindeerChase />
+        <DalaPeek from="right" delay={3} />
       </header>
       <main className="wrap" id="main">
         {ballots.length > 0 && (
           <section className="device-ballots" aria-labelledby="device-ballots-h">
+            <DalaPeek from="top" delay={2} spot="device-left" />
             <h2 id="device-ballots-h">{ballots.length === 1 ? "Your ballot" : "Ballots on this device"}</h2>
             {!closed && <p className="muted">Tap Edit to change anyone&rsquo;s picks until voting closes. Handy when kids vote on a parent&rsquo;s phone.</p>}
             <ul>
