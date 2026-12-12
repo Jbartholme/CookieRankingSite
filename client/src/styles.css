@@ -412,6 +412,13 @@ input[type="text"] {
 .music-toggle[aria-pressed="true"] { border-color: #e0b25a; }
 .foot { text-align: center; padding: 0 16px 24px; font-size: 13px; }
 .foot a { color: var(--muted); }
+.secret-pin { display: inline-block; vertical-align: middle; margin-left: 10px; padding: 4px; border: 0; background: none; cursor: pointer; opacity: 0.35; transition: opacity 0.2s, transform 0.2s; }
+.secret-pin:hover, .secret-pin:focus-visible { opacity: 1; transform: rotate(-12deg); }
+.credits { text-align: center; }
+.credits-kicker { margin: 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.credits h3 { margin: 14px 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+.credits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.credits-end { margin: 18px 0 0; font-style: italic; color: var(--muted); font-size: 14px; }
 .ballot-layout ~ .foot { padding-bottom: 96px; }
 .toast { position: fixed; left: 16px; right: 16px; top: 64px; z-index: 36; background: var(--card); border: 1px solid var(--berry); border-radius: 12px; padding: 10px 14px; max-width: 520px; margin: 0 auto; }
 .turnstile-host { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 50; }
@@ -529,7 +536,7 @@ html.printing body { background: #fff; color: #000; }
 .podium-card.winner { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); overflow: visible; }
 .list-naughty .podium-card.winner { border-color: #4a4a4a; box-shadow: 0 0 0 2px #4a4a4a; }
 .podium-card.winner .photo { border-radius: 11px 11px 0 0; }
-.crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
+.crown { position: absolute; top: -20px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
 .list .podium { margin-top: 18px; }
 
 /* "Who voted for what" page (/votes): name column frozen, picks scroll sideways. */
@@ -609,3 +616,7 @@ html.printing body { background: #fff; color: #000; }
   80% { transform: translateY(0) scale(1.03, 0.97); }
   100% { transform: translateY(0) scale(1, 1); }
 }
+
+/* Every Naughty podium cookie gets coal, so those cards let it poke out above the top edge. */
+.list-naughty .podium-card { overflow: visible; }
+.list-naughty .podium-card .photo { border-radius: 11px 11px 0 0; }

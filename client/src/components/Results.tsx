@@ -181,16 +181,19 @@ const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · N
 const newcomerStats = (r: NewcomerRow, kind: "keep" | "trash") =>
   kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · ${pct(r.keepPct)} keep` : `Trash ${r.trash} · Keep ${r.keep} · ${pct(r.trashPct)} trash`;
 
-// A little gold pixel crown with red and green jewels, worn by each list's winner.
+// A holly crown for each Nice list's #1: gold points tipped with snow, a sprig of holly leaves
+// and red berries across the front.
 const CROWN = [
-  "y....y....y",
-  "yy..yyy..yy",
-  "yyy.yyy.yyy",
-  "yyyyyyyyyyy",
-  "yrryyggyyrr",
-  "yyyyyyyyyyy",
+  "w.....w.....w",
+  "y.....y.....y",
+  "yy...yyy...yy",
+  "yyy.yyyyy.yyy",
+  "yyGGgyyygGGyy",
+  "yGgGGgrgGGgGy",
+  "yyGGgrrrgGGyy",
+  "yyyyyyyyyyyyy",
 ];
-const CROWN_COLORS: Record<string, string> = { y: "#f4c430", r: "#c8102e", g: "#2e8b3d" };
+const CROWN_COLORS: Record<string, string> = { y: "#f4c430", r: "#d61f3a", g: "#3f9b4a", G: "#1f6b2c", w: "#ffffff" };
 
 // A lump of coal for the Naughty list's "winner": it won at not being good.
 const COAL = [
@@ -215,7 +218,7 @@ function Coal({ size = 30 }: { size?: number }) {
 
 function Crown() {
   return (
-    <svg className="crown" viewBox="0 0 11 6" width="44" height="24" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+    <svg className="crown" viewBox="0 0 13 8" width="52" height="32" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
       {CROWN.flatMap((row, y) =>
         [...row].map((c, x) => (CROWN_COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={CROWN_COLORS[c]} /> : null)),
       )}
@@ -254,7 +257,7 @@ function List<T extends Row>({
           <ol className="podium">
             {podium.map((r) => (
               <li key={r.id} className={`podium-card${r.rank === 1 ? " winner" : ""}`}>
-                {r.rank === 1 && (kind === "naughty" ? <Coal size={44} /> : <Crown />)}
+                {kind === "naughty" ? <Coal size={r.rank === 1 ? 44 : 34} /> : r.rank === 1 && <Crown />}
                 <span className="medal" aria-label={`Rank ${r.rank}${r.tie ? ", tie" : ""}`}>
                   {r.rank}
                 </span>
