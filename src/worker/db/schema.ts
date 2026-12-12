@@ -61,8 +61,8 @@ export const voter = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  // SQLite allows many NULLs under a unique index, so purged rows do not collide.
-  (t) => [uniqueIndex("voter_contest_name_uq").on(t.contestId, t.nameNorm), index("voter_recovery_idx").on(t.recoveryHash)],
+  // Names are not unique: different people on different devices can share one.
+  (t) => [index("voter_contest_name_idx").on(t.contestId, t.nameNorm), index("voter_recovery_idx").on(t.recoveryHash)],
 );
 
 export const vote = sqliteTable(
