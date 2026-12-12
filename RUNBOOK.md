@@ -69,6 +69,17 @@ Open the site, tap **I already voted**, enter `Demo Elf 1`. **Before you share t
 npm run demo -- --remote --clear    # removes only the pretend ballots; real ones are never touched
 ```
 
+## 2c. Start fresh (wipe all test ballots)
+
+```
+npm run reset-votes -- --remote          # shows how many ballots there are and who voted; changes nothing
+npm run reset-votes -- --remote --yes    # deletes EVERY ballot, real and pretend. No undo.
+```
+
+Contest, cookies, photos and music stay. Then, on every phone or computer that voted before, open
+`https://cookies.kyngrove.com/reset`. It forgets that device's ballots and saved draft, so the site
+treats it as a brand-new voter. (`/reset` never deletes anything from the database.)
+
 ## 3. Rename a cookie or change its description
 
 Edit its `"name"` or `"description"` (one short line, 80 characters max) in `contests/2026-christmas.json` (leave `"key"` alone), then:

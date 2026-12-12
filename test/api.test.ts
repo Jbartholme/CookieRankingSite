@@ -157,6 +157,19 @@ describe("names and the one-vote rule", () => {
     expect([...row.top, ...row.bottom, ...row.newcomers].every((n) => names.has(n.name))).toBe(true);
   });
 
+  it("/reset forgets this device's ballots so it shows up as a new voter", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    expect((await a.vote("Grandpa", picksFor(c.cookies))).status).toBe(200);
+    expect((await a.json<unknown[]>("GET", "/api/ballot/mine")).body).toHaveLength(1);
+    const r = await a.req("GET", "/reset");
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe("/?fresh=1");
+    expect(r.headers.getSetCookie().filter((x) => /Max-Age=0/i.test(x))).toHaveLength(2);
+    expect((await a.json<unknown[]>("GET", "/api/ballot/mine")).body).toHaveLength(0);
+    expect((await a.json("GET", "/api/results")).status).toBe(403);
+  });
+
   it("blocks one device from holding two ballots under the same name", async () => {
     const a = new Browser();
     const c = await a.contest();
