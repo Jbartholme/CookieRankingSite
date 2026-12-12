@@ -520,6 +520,7 @@ html.printing body { background: #fff; color: #000; }
 
 /* Winner's crown on each list's #1 photo (Results.tsx). */
 .podium-card.winner { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); overflow: visible; }
+.list-naughty .podium-card.winner { border-color: #4a4a4a; box-shadow: 0 0 0 2px #4a4a4a; }
 .podium-card.winner .photo { border-radius: 11px 11px 0 0; }
 .crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
 .list .podium { margin-top: 18px; }
@@ -560,5 +561,35 @@ html.printing body { background: #fff; color: #000; }
 .achievement p { margin: 0 0 6px; }
 .achievement .sign { font-family: var(--font-display); font-style: italic; }
 .achievement-close { position: absolute; top: 8px; right: 8px; }
+.achievement-grinch { border-color: #38761d; margin-top: 52px; }
+.achievement-grinch .achievement-kicker { color: #38761d; }
+.achievement-grinch .achievement-badge { background: radial-gradient(circle at 35% 30%, #d9ead3, #93c47d); }
+.achievement-scandi { border-color: #2a5caa; }
+.achievement-scandi .achievement-kicker { color: #2a5caa; }
+.achievement-scandi .achievement-badge { background: radial-gradient(circle at 35% 30%, #dbe8ff, #8fb3e8); }
+.achievement-scandi .achievement-badge svg { width: 40px; height: auto; }
+/* The grump: a clipped box sitting on the card's top edge shows only the head's top half. */
+.grump { position: absolute; left: 64px; bottom: 100%; width: 96px; height: 44px; pointer-events: none; }
+.grump-head { position: absolute; inset: 0; overflow: hidden; }
+.grump-head svg { display: block; animation: grump-peek 4s ease-in-out 0.6s infinite both; }
+.grump-hand { position: absolute; top: 36px; }
+.grump-hand-l { left: -20px; }
+.grump-hand-r { right: -20px; }
+@keyframes grump-peek { 0%, 100% { transform: translateY(26px); } 18%, 70% { transform: translateY(0); } 80% { transform: translateY(6px); } }
+.coal { display: block; margin: 0 auto -4px; image-rendering: pixelated; }
+.podium-card .coal { position: absolute; z-index: 2; top: -22px; left: 50%; transform: translateX(-50%) rotate(-8deg); filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.achievement-badge .coal { margin: 0; }
 @keyframes achievement-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .achievement { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .achievement, .grump-head svg { animation: none; } }
+
+/* Cookie photos give a little boing when the mouse lands on them (mouse only; off with reduced motion). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cookie .photo:hover, .podium-card .photo:hover, .rest .photo:hover, .vchip:hover img { animation: cookie-boing 0.55s cubic-bezier(.3, 1.6, .5, 1); }
+}
+@keyframes cookie-boing {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(0) scale(1.08, 0.9); }
+  55% { transform: translateY(-10px) scale(0.95, 1.06); }
+  80% { transform: translateY(0) scale(1.03, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}

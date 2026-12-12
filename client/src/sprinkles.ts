@@ -5,6 +5,9 @@ import { prefersReducedMotion } from "./storage";
 // button, and a ballot with one picked that way unlocks a little achievement from Frankie.
 export const SPRINKLE_COOKIES = new Set(["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"]);
 
+// Swedish and Norwegian cookies on the list. A Top made only of these earns "Scandinavian Lover".
+export const SCANDI_COOKIES = new Set(["Krumkake", "Rock-a-byes (Krokta)", "Rosettes", "Sandbakkels", "Spritz", "Havreflarn"]);
+
 const COLORS = ["#e63946", "#2a9d8f", "#f4c430", "#457b9d", "#ff7eb6", "#ffffff", "#8ac926"];
 
 /** A burst of sprinkles flying out of an element (e.g. the Top button just tapped). */

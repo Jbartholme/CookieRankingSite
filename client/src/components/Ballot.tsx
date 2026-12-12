@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CLASSIC_PICKS, type Choice, type ContestDto, type CookieDto } from "../../../src/shared/types";
+import { CLASSIC_MIN, CLASSIC_PICKS, type Choice, type ContestDto, type CookieDto } from "../../../src/shared/types";
 import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
 import { music } from "../audio";
@@ -24,7 +24,7 @@ export function useWide(): boolean {
 }
 
 const GROUPS = {
-  classic: { title: "Classics", rule: `Tap Top on ${CLASSIC_PICKS} and Bottom on ${CLASSIC_PICKS}`, a: "top", b: "bottom", aLabel: "Top", bLabel: "Bottom" },
+  classic: { title: "Classics", rule: `Tap Top on ${CLASSIC_MIN} to ${CLASSIC_PICKS} and Bottom on ${CLASSIC_MIN} to ${CLASSIC_PICKS}`, a: "top", b: "bottom", aLabel: "Top", bLabel: "Bottom" },
   newcomer: { title: "Newcomers", rule: "Keep or Trash each one", a: "keep", b: "trash", aLabel: "Keep", bLabel: "Trash" },
 } as const;
 
@@ -59,7 +59,7 @@ export function Ballot(props: BallotProps) {
   const bottom = count("bottom");
   const rated = newcomers.filter((c) => picks[c.id]).length;
   const nameErr = displayNameError(name);
-  const complete = top === CLASSIC_PICKS && bottom === CLASSIC_PICKS && rated === newcomers.length;
+  const complete = top >= CLASSIC_MIN && top <= CLASSIC_PICKS && bottom >= CLASSIC_MIN && bottom <= CLASSIC_PICKS && rated === newcomers.length;
 
   useEffect(() => {
     if (!zoom) return;
@@ -90,7 +90,7 @@ export function Ballot(props: BallotProps) {
       delete next[cookie.id];
     } else {
       if (cookie.grp === "classic" && count(choice) >= CLASSIC_PICKS) {
-        setHint(`You already have ${CLASSIC_PICKS} on ${choice === "top" ? "Top" : "Bottom"}. Tap one of them again to take it off first.`);
+        setHint(`You already have ${CLASSIC_PICKS} on ${choice === "top" ? "Top" : "Bottom"}. That's the most. Tap one of them again to take it off first.`);
         return;
       }
       next[cookie.id] = choice;
@@ -101,8 +101,8 @@ export function Ballot(props: BallotProps) {
   }
 
   const missing: string[] = [];
-  if (top < CLASSIC_PICKS) missing.push(`${CLASSIC_PICKS - top} more Top`);
-  if (bottom < CLASSIC_PICKS) missing.push(`${CLASSIC_PICKS - bottom} more Bottom`);
+  if (top < CLASSIC_MIN) missing.push(`${CLASSIC_MIN - top} more Top`);
+  if (bottom < CLASSIC_MIN) missing.push(`${CLASSIC_MIN - bottom} more Bottom`);
   if (rated < newcomers.length) missing.push(`${newcomers.length - rated} newcomer${newcomers.length - rated === 1 ? "" : "s"} to rate`);
   if (nameErr) missing.push("your name");
 
@@ -112,15 +112,15 @@ export function Ballot(props: BallotProps) {
 
   const groups: ("classic" | "newcomer")[] = tab === "all" ? ["classic", "newcomer"] : [tab];
 
-  const totalNeeded = CLASSIC_PICKS * 2 + newcomers.length;
-  const done = top + bottom + rated;
+  const totalNeeded = CLASSIC_MIN * 2 + newcomers.length;
+  const done = Math.min(top, CLASSIC_MIN) + Math.min(bottom, CLASSIC_MIN) + rated;
   const pct = Math.round((done / Math.max(1, totalNeeded)) * 100);
   const sendLabel = props.busy ? "Sending…" : props.editingName ? "Save my changes" : "Send my votes";
 
   const counts = [
-    { label: "Top", n: top, of: CLASSIC_PICKS },
-    { label: "Bottom", n: bottom, of: CLASSIC_PICKS },
-    { label: "Newcomers", n: rated, of: newcomers.length },
+    { label: "Top", n: top, of: CLASSIC_PICKS, need: CLASSIC_MIN },
+    { label: "Bottom", n: bottom, of: CLASSIC_PICKS, need: CLASSIC_MIN },
+    { label: "Newcomers", n: rated, of: newcomers.length, need: newcomers.length },
   ];
   const meter = (
     <div className="meter" aria-hidden="true">
@@ -195,7 +195,7 @@ export function Ballot(props: BallotProps) {
         <ol className="steps">
           <DalaPeek from="top" delay={2} />
           <li><b>1</b><span>Browse the plate. Tap a photo to see it bigger.</span></li>
-          <li><b>2</b><span>Classics: tap Top on your {CLASSIC_PICKS} favorites and Bottom on your {CLASSIC_PICKS} least favorites.</span></li>
+          <li><b>2</b><span>Classics: tap Top on {CLASSIC_MIN} to {CLASSIC_PICKS} favorites and Bottom on {CLASSIC_MIN} to {CLASSIC_PICKS} least favorites.</span></li>
           <li><b>3</b><span>Newcomers: tap Keep or Trash on each one.</span></li>
           <li><b>4</b><span>Type your name and tap Send.</span></li>
         </ol>
@@ -283,11 +283,11 @@ export function Ballot(props: BallotProps) {
           <h2>Your ballot</h2>
           <ul className="counts">
             {counts.map((c) => (
-              <li key={c.label} className={c.n === c.of ? "done" : ""}>
+              <li key={c.label} className={c.n >= c.need ? "done" : ""}>
                 <span>{c.label}</span>
                 <span>
                   {c.n}/{c.of}
-                  {c.n === c.of ? " ✓" : ""}
+                  {c.n >= c.need ? " ✓" : ""}
                 </span>
               </li>
             ))}
@@ -304,10 +304,10 @@ export function Ballot(props: BallotProps) {
             <div className="bar-progress">
               <p className="bar-counts">
                 {counts.map((c, k) => (
-                  <span key={c.label} className={c.n === c.of ? "done" : ""}>
+                  <span key={c.label} className={c.n >= c.need ? "done" : ""}>
                     {k > 0 && " · "}
                     {c.label === "Newcomers" ? "New" : c.label} {c.n}/{c.of}
-                    {c.n === c.of ? " ✓" : ""}
+                    {c.n >= c.need ? " ✓" : ""}
                   </span>
                 ))}
               </p>
@@ -331,10 +331,10 @@ export function Ballot(props: BallotProps) {
             <h2>{complete ? "Last step: your name" : "Almost there"}</h2>
             <p className="bar-counts">
               {counts.map((c, k) => (
-                <span key={c.label} className={c.n === c.of ? "done" : ""}>
+                <span key={c.label} className={c.n >= c.need ? "done" : ""}>
                   {k > 0 && " · "}
                   {c.label} {c.n}/{c.of}
-                  {c.n === c.of ? " ✓" : ""}
+                  {c.n >= c.need ? " ✓" : ""}
                 </span>
               ))}
             </p>

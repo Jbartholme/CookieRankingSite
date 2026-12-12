@@ -18,7 +18,8 @@ export interface VoterPicksDto {
 export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";
 export const LIST_IDS: ListId[] = ["classics_nice", "classics_naughty", "newcomers_nice", "newcomers_naughty"];
 
-export const CLASSIC_PICKS = 3; // exactly 3 Top and 3 Bottom
+export const CLASSIC_MIN = 3; // Top and Bottom each take 3 to 5 classics
+export const CLASSIC_PICKS = 5; // the most on Top (and on Bottom)
 export const MAX_BALLOTS_PER_DEVICE = 10;
 export const EARLY_RESULTS_UNDER = 10;
 

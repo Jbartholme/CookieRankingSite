@@ -3,7 +3,7 @@ import type { PickedCookieDto, VoterPicksDto } from "../../../src/shared/types";
 import { api, ApiError } from "../api";
 
 // /votes: every ballot, one row per person, laid out like the results page.
-// The name stays put on the left; the picks (Top 3, Bottom 3, then every newcomer) scroll sideways.
+// The name stays put on the left; the picks (Top, Bottom, then every newcomer) scroll sideways.
 
 function Chip({ c, tag }: { c: PickedCookieDto; tag?: "keep" | "trash" | null }) {
   return (
@@ -60,8 +60,8 @@ export function Votes() {
                 <thead>
                   <tr>
                     <th className="vname">Name</th>
-                    <th className="vgroup vgroup-top">Top 3</th>
-                    <th className="vgroup vgroup-bottom">Bottom 3</th>
+                    <th className="vgroup vgroup-top">Top picks</th>
+                    <th className="vgroup vgroup-bottom">Bottom picks</th>
                     <th className="vgroup">Newcomers</th>
                   </tr>
                 </thead>

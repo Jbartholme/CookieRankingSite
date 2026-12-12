@@ -9,6 +9,7 @@
 import { sqlStr } from "./lib/seed-plan";
 import { d1Exec, d1Query, label, parseArgs } from "./lib/wrangler";
 import { normalizeName } from "../src/shared/normalize";
+import { CLASSIC_PICKS } from "../src/shared/types";
 
 const { flags, target } = parseArgs(process.argv.slice(2));
 const count = Number(flags.get("count") ?? 18);
@@ -47,8 +48,8 @@ if (already) {
 const cookies = d1Query<{ id: string; grp: string; name: string }>(target, `SELECT id, grp, name FROM cookie WHERE contest_id = ${c} ORDER BY name;`);
 const classics = cookies.filter((k) => k.grp === "classic");
 const newcomers = cookies.filter((k) => k.grp === "newcomer");
-if (classics.length < 6) {
-  console.error("Need at least 6 classics to make a ballot.");
+if (classics.length < CLASSIC_PICKS * 2) {
+  console.error("Need enough classics to make a ballot.");
   process.exit(1);
 }
 
@@ -78,8 +79,8 @@ for (let i = 1; i <= count; i++) {
     left.splice(left.indexOf(k), 1);
     return k;
   };
-  for (let n = 0; n < 3; n++) statements.push(vote(id, take((x) => pop.get(x)! ** 2 + 0.02).id, "top"));
-  for (let n = 0; n < 3; n++) statements.push(vote(id, take((x) => (1 - pop.get(x)!) ** 2 + 0.02).id, "bottom"));
+  for (let n = 0; n < CLASSIC_PICKS; n++) statements.push(vote(id, take((x) => pop.get(x)! ** 2 + 0.02).id, "top"));
+  for (let n = 0; n < CLASSIC_PICKS; n++) statements.push(vote(id, take((x) => (1 - pop.get(x)!) ** 2 + 0.02).id, "bottom"));
   for (const k of newcomers) statements.push(vote(id, k.id, rand() < 0.25 + 0.6 * pop.get(k.id)! ? "keep" : "trash"));
 }
 d1Exec(target, [...statements, ...refresh]);

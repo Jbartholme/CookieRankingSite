@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
-import { CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto } from "../shared/types";
+import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
@@ -51,7 +51,7 @@ async function readJson<T>(c: Ctx, s: z.ZodType<T>): Promise<T | null> {
 
 /**
  * Picks must follow the contest rules exactly:
- * - Classics: exactly 3 Top and 3 Bottom (a cookie is one or the other, never both); others have no row.
+ * - Classics: 3 to 5 Top and 3 to 5 Bottom (a cookie is one or the other, never both); others have no row.
  * - Newcomers: every newcomer gets exactly one Keep or Trash.
  * - Every cookie id must belong to this contest.
  */
@@ -73,7 +73,8 @@ export function validatePicks(
       return "Newcomers take Keep or Trash only.";
     }
   }
-  if (top !== CLASSIC_PICKS || bottom !== CLASSIC_PICKS) return `Pick exactly ${CLASSIC_PICKS} Top and ${CLASSIC_PICKS} Bottom classics.`;
+  if (top < CLASSIC_MIN || top > CLASSIC_PICKS || bottom < CLASSIC_MIN || bottom > CLASSIC_PICKS)
+    return `Pick ${CLASSIC_MIN} to ${CLASSIC_PICKS} Top and ${CLASSIC_MIN} to ${CLASSIC_PICKS} Bottom classics.`;
   const missing = cookies.filter((c) => c.grp === "newcomer" && !picks[c.id]);
   if (missing.length) return "Please rate every newcomer with Keep or Trash.";
   return null;

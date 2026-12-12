@@ -55,14 +55,22 @@ describe("choice rules", () => {
 
   it.each([
     ["only 2 top", { top: [0, 1] }],
-    ["4 top", { top: [0, 1, 2, 3] }],
-    ["only 2 bottom", { bottom: [17, 18] }],
+    ["6 top", { top: [0, 1, 2, 3, 4, 5] }],
+    ["only 2 bottom", { bottom: [18, 19] }],
   ])("rejects %s", async (_label, opts) => {
     const b = new Browser();
     const c = await b.contest();
     const r = await b.vote("Mia", picksFor(c.cookies, opts));
     expect(r.status).toBe(400);
     expect(r.body.error).toBe("bad_picks");
+  });
+
+  it("accepts anywhere from 3 to 5 on Top and on Bottom", async () => {
+    const c = await new Browser().contest();
+    const r1 = await new Browser(undefined, "198.51.100.31").vote("Three", picksFor(c.cookies, { top: [0, 1, 2], bottom: [17, 18, 19] }));
+    expect(r1.status).toBe(200);
+    const r2 = await new Browser(undefined, "198.51.100.32").vote("Four Five", picksFor(c.cookies, { top: [0, 1, 2, 3], bottom: [15, 16, 17, 18, 19] }));
+    expect(r2.status).toBe(200);
   });
 
   it("rejects a cookie that is both top and bottom (it can only hold one choice, so the counts break)", async () => {
@@ -129,7 +137,7 @@ describe("names and the one-vote rule", () => {
     const first = await a.vote("Zoë Smith", picksFor(c.cookies));
     expect(first.status).toBe(200);
     const b = new Browser(undefined, "198.51.100.2");
-    const second = await b.vote("  zoe   SMITH ", picksFor(c.cookies, { top: [3, 4, 5] }));
+    const second = await b.vote("  zoe   SMITH ", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }));
     expect(second.status).toBe(200);
     expect(second.body.ballotId).not.toBe(first.body.ballotId);
     const r = await b.json<{ ballots: number }>("GET", "/api/results");
@@ -149,8 +157,8 @@ describe("names and the one-vote rule", () => {
     expect(r.body).toHaveLength(1);
     const row = r.body[0]!;
     expect(row.name).toBe("Grandma");
-    expect(row.top).toHaveLength(3);
-    expect(row.bottom).toHaveLength(3);
+    expect(row.top).toHaveLength(5);
+    expect(row.bottom).toHaveLength(5);
     expect(row.newcomers.map((n) => n.choice)).toEqual(["keep", "trash", "keep", "trash", "keep"]);
     expect(row.newcomers.map((n) => n.name)).toEqual(c.cookies.filter((k) => k.grp === "newcomer").map((k) => k.name));
     const names = new Set(c.cookies.map((k) => k.name));
@@ -219,7 +227,7 @@ describe("closing time", () => {
     expect(r.status).toBe(410);
     expect(r.body.error).toBe("closed");
     // And an existing ballot can't be edited after close either.
-    const edit = await before.vote("Early", picksFor(c.cookies, { top: [3, 4, 5] }), { ballotId: (await before.json<{ ballotId: string }[]>("GET", "/api/ballot/mine")).body[0]!.ballotId });
+    const edit = await before.vote("Early", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }), { ballotId: (await before.json<{ ballotId: string }[]>("GET", "/api/ballot/mine")).body[0]!.ballotId });
     expect(edit.status).toBe(200);
     before.now = new Date("2026-12-27T08:00:01Z");
     const late = await before.vote("Early", picksFor(c.cookies), { ballotId: "x" });
@@ -253,7 +261,7 @@ describe("devices, updates and personal links", () => {
     const c = await a.contest();
     const created = await a.vote("Mia", picksFor(c.cookies));
     const id = created.body.ballotId!;
-    const upd = await a.vote("Mia", picksFor(c.cookies, { top: [5, 6, 7], newcomers: "trash" }), { ballotId: id });
+    const upd = await a.vote("Mia", picksFor(c.cookies, { top: [5, 6, 7, 8, 9], newcomers: "trash" }), { ballotId: id });
     expect(upd.status).toBe(200);
     expect(upd.body.recoveryToken).toBeUndefined();
     const mine = await a.json<{ ballotId: string; picks: Record<string, string> }[]>("GET", "/api/ballot/mine");
@@ -351,9 +359,9 @@ describe("results gating", () => {
     expect(r.ballots).toBe(1);
     expect(r.newcomers.nice.map((x: { name: string }) => x.name)).toEqual(["Chocolate Orange", "Cornflake Clusters"]);
     expect(r.newcomers.naughty).toHaveLength(3);
-    // One ballot already fills both Classics lists (3 Tops, 3 Bottoms).
-    expect(r.classics.nice).toHaveLength(3);
-    expect(r.classics.naughty).toHaveLength(3);
+    // One ballot already fills both Classics lists (5 Tops, 5 Bottoms).
+    expect(r.classics.nice).toHaveLength(5);
+    expect(r.classics.naughty).toHaveLength(5);
     expect(text).not.toContain("Mia");
     expect(text.toLowerCase()).not.toContain("baker");
   });
