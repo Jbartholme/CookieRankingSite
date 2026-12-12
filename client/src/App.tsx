@@ -114,12 +114,12 @@ export function App() {
     music.setMode(view === "santa" ? "santa" : "main");
   }, [view]);
 
-  // ---- Santa screen: at least 3 s (1 s with reduced motion), and until results are in ----
+  // ---- Santa screen: Santa dances at least 8 s (1 s with reduced motion), and until results are in ----
   useEffect(() => {
     if (view !== "santa") return;
     let cancelled = false;
     (async () => {
-      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 3000)]);
+      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 8000)]);
       if (cancelled) return;
       if (r) setInitialResults(r);
       setView("results");
