@@ -150,6 +150,7 @@ button.photo { cursor: zoom-in; }
 }
 .label { padding: 10px 12px 8px; flex: 1; }
 .label h3 { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.label .desc { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .choices { display: flex; gap: 6px; padding: 0 10px 10px; }
 .ch {
   flex: 1;

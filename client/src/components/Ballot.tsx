@@ -153,6 +153,7 @@ export function Ballot(props: BallotProps) {
                       <Photo cookie={c} onOpen={() => setZoom(c)} />
                       <div className="label">
                         <h3>{c.name}</h3>
+                        {c.description && <p className="desc">{c.description}</p>}
                       </div>
                       <div className="choices">
                         <button

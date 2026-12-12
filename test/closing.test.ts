@@ -13,7 +13,7 @@ async function castBallots() {
   const c = await new Browser().contest();
   for (let i = 0; i < 4; i++) {
     const b = new Browser(undefined, `198.51.100.${i}`);
-    await b.vote(`Voter ${i}`, picksFor(c.cookies, { top: [0, 1, 2], bottom: [20, 21, 22], newcomers: i < 3 ? "keep" : "trash" }));
+    await b.vote(`Voter ${i}`, picksFor(c.cookies, { top: [0, 1, 2], bottom: [17, 18, 19], newcomers: i < 3 ? "keep" : "trash" }));
   }
 }
 
@@ -64,7 +64,7 @@ describe("closing job", () => {
     ).first("n");
     expect(leftovers).toBe(0);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM verdict_cache").first("n")).toBe(0);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM vote").first("n")).toBe(4 * 10);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM vote").first("n")).toBe(4 * 11); // 6 classic picks + 5 newcomers each
 
     const contest = (await getCurrentContest(getDb(env.DB)))!;
     expect(contest.purgedAt).not.toBeNull();
