@@ -623,9 +623,11 @@ html.printing body { background: #fff; color: #000; }
 .run-pad button { width: 64px; height: 48px; font-size: 22px; border: 3px solid #ffd34d; background: #1d5a28; color: #fff; border-radius: 6px; cursor: pointer; }
 .run-pad button:active { background: #2f8a40; }
 .run-close { background: none; border: 0; color: #c9d6e6; text-decoration: underline; cursor: pointer; font: inherit; }
-.run-launch { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 3px solid #1d5a28; background: #fffbe8; border-radius: 6px; font: inherit; cursor: pointer; text-align: left; width: 100%; }
+.run-launch { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 14px; font: inherit; cursor: pointer; text-align: left; width: 100%; }
 .run-launch strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
-.run-launch:hover { background: #fff3c2; }
+.run-launch small { color: var(--muted); }
+.run-launch:hover { border-color: var(--gold); }
+.device-panel .run-launch { margin: 16px 0 0; }
 .run-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; color: #fff; font-size: 14px; }
 .run-who select { font: inherit; padding: 2px 4px; max-width: 150px; }
 .run-board-btn { font: inherit; background: #1d5a28; color: #fff; border: 2px solid #ffd34d; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
@@ -657,3 +659,9 @@ html.printing body { background: #fff; color: #000; }
 /* Every Naughty podium cookie gets coal, so those cards let it poke out above the top edge. */
 .list-naughty .podium-card { overflow: visible; }
 .list-naughty .podium-card .photo { border-radius: 11px 11px 0 0; }
+.run-launch > span:first-child { white-space: nowrap; flex: none; }
+/* Keep the kicker line clear of the Minimize link (it wraps under it on phones otherwise). */
+.achievement .achievement-kicker { padding-right: 84px; }
+/* In the narrow side panel the icons sit inline with the title instead of in their own column. */
+.device-panel .run-launch { display: block; }
+.device-panel .run-launch > span:first-child { margin-right: 6px; }

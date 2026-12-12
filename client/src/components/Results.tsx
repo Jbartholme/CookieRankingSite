@@ -44,11 +44,13 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
   const cards = all.filter(isOpen);
   const folded = all.filter((c) => !isOpen(c));
   const minimize = (key: string) => {
-    setReopened(reopened.filter((x) => x !== key));
-    if (seen.includes(key)) return;
-    const next = [...seen, key];
-    save(SEEN, next);
-    setSeen(next);
+    setReopened((r) => r.filter((x) => x !== key));
+    setSeen((prev) => {
+      if (prev.includes(key)) return prev;
+      const next = [...prev, key];
+      save(SEEN, next);
+      return next;
+    });
   };
   return (
     <>
@@ -348,6 +350,17 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       )}
     </>
   );
+  // The game's button sits right under "Ballots on this device" (in the side panel on wide screens).
+  const runLaunch = (
+    <button type="button" className="run-launch no-print" onClick={() => setPlaying(true)}>
+      <span aria-hidden="true">🦌🍪</span>
+      <span>
+        <strong>Play Reindeer Run</strong>
+        <br />
+        <small>A mini game: run, hop and eat every cookie.</small>
+      </span>
+    </button>
+  );
   const hasPanel = ballots.length > 0 || !closed || (!!recoveryLink && !closed);
 
   return (
@@ -366,14 +379,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
       <main className="wrap results-wrap" id="main">
         <Achievements contest={contest} ballots={ballots} />
-        <button type="button" className="run-launch no-print" onClick={() => setPlaying(true)}>
-          <span aria-hidden="true">🦌🍪</span>
-          <span>
-            <strong>Play Reindeer Run</strong>
-            <br />
-            <small>A mini game: run, hop and eat every cookie.</small>
-          </span>
-        </button>
+        {!hasPanel && runLaunch}
         {playing && <ReindeerRun players={ballots.map((b) => ({ id: b.ballotId, name: b.name }))} onClose={closeGame} />}
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}
         {!wide && hasPanel && (
@@ -389,6 +395,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             devicePanel
           )
         )}
+        {!wide && hasPanel && runLaunch}
 
         {!results ? (
           <p className="muted">Loading results…</p>
@@ -461,7 +468,12 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
           </>
         )}
       </main>
-      {wide && hasPanel && <aside className="side-panel device-panel" aria-label="Ballots on this device">{devicePanel}</aside>}
+      {wide && hasPanel && (
+        <aside className="side-panel device-panel" aria-label="Ballots on this device">
+          {devicePanel}
+          {runLaunch}
+        </aside>
+      )}
       </div>
     </>
   );
