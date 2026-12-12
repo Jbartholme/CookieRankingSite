@@ -1,3 +1,5 @@
+import { listNames } from "./results";
+import { safeVerdict } from "./verdict-check";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
@@ -95,14 +97,18 @@ export function withVerdicts(
     newcomers_naughty: r.newcomers.naughty,
   };
   const verdicts = { ...r.verdicts };
+  const names = listNames(r);
+  const allCookies = [...r.classics.all, ...r.newcomers.all].map((c) => c.name);
   for (const id of Object.keys(lists) as ListId[]) {
     if (lists[id]!.length === 0) {
       verdicts[id] = EMPTY_LIST_VERDICT;
       continue;
     }
     // Keep the last good line even if the list just changed: a slightly stale joke beats a blank.
+    // Every line is checked against the list as it stands now: if it names a cookie that isn't on
+    // this list (or one that isn't in the contest), a plain line built from the real list is shown.
     const hit = cached.find((c) => c.listId === id && (!hashes?.[id] || c.inputHash === hashes[id]));
-    verdicts[id] = hit?.text ?? null;
+    verdicts[id] = safeVerdict(id, hit?.text ?? null, names[id], allCookies);
   }
   return { ...r, verdicts };
 }

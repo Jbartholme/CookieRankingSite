@@ -1,10 +1,10 @@
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
-import { CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type MyBallotDto } from "../shared/types";
+import { CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
@@ -165,19 +165,20 @@ export function createApp(deps: Deps) {
     const owned = await ownedVoterIds(db, contest.id, session.ids);
     const deviceHash = await sha256Hex(session.d);
     const nowIso = now.toISOString();
-    const nameTaken = (exceptId?: string) =>
-      db
+    // Two different people can share a name (cousins named Emma on their own phones): that's fine.
+    // Only one device holding two ballots under the same name is blocked, since that is
+    // almost always the same person voting twice by accident.
+    const nameTaken = async (exceptId?: string) => {
+      const others = owned.filter((id) => id !== exceptId);
+      if (others.length === 0) return false;
+      const hit = await db
         .select({ id: schema.voter.id })
         .from(schema.voter)
-        .where(
-          and(
-            eq(schema.voter.contestId, contest.id),
-            eq(schema.voter.nameNorm, nameNorm),
-            exceptId ? ne(schema.voter.id, exceptId) : undefined,
-          ),
-        )
+        .where(and(eq(schema.voter.contestId, contest.id), eq(schema.voter.nameNorm, nameNorm), inArray(schema.voter.id, others)))
         .get();
-    const TAKEN = "That name already voted. Add a last initial, or ask the host.";
+      return !!hit;
+    };
+    const TAKEN = "This device already has a ballot with that name. Tap Edit on the results page, or add a last initial.";
 
     let voterId: string;
     let recoveryToken: string | undefined;
@@ -213,14 +214,8 @@ export function createApp(deps: Deps) {
     }
     statements.push(c.env.DB.prepare(`UPDATE contest SET results_version = results_version + 1 WHERE id = ?`).bind(contest.id));
 
-    try {
-      // D1 runs a batch as one transaction: all of it lands or none of it does.
-      await c.env.DB.batch(statements);
-    } catch (e) {
-      // Two people racing for the same name: the unique index wins.
-      if (String(e).includes("UNIQUE") && String(e).includes("name_norm")) return err(c, 409, "name_taken", TAKEN);
-      throw e;
-    }
+    // D1 runs a batch as one transaction: all of it lands or none of it does.
+    await c.env.DB.batch(statements);
 
     const ids = [voterId, ...owned.filter((i) => i !== voterId)];
     await writeBallotSession(c, { d: session.d, ids });
@@ -291,6 +286,37 @@ export function createApp(deps: Deps) {
     if (!found) return err(c, 404, "not_found", "No ballot under that name.");
     await writeViewSession(c, { c: contest.id });
     return c.json({ ok: true });
+  });
+
+  // ---- GET /api/votes (the "who voted for what" page, open to everyone) ----
+  app.get("/api/votes", async (c) => {
+    c.header("Cache-Control", "no-store");
+    c.header("X-Robots-Tag", "noindex");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const voters = await db
+      .select({ id: schema.voter.id, name: schema.voter.nameDisplay, updatedAt: schema.voter.updatedAt })
+      .from(schema.voter)
+      .where(eq(schema.voter.contestId, contest.id))
+      .all();
+    const cookies = await getCookies(db, contest.id);
+    const cookieName = new Map(cookies.map((k) => [k.id, k.name]));
+    const votes = voters.length
+      ? await db
+          .select({ voterId: schema.vote.voterId, cookieId: schema.vote.cookieId, choice: schema.vote.choice })
+          .from(schema.vote)
+          .where(inArray(schema.vote.voterId, voters.map((v) => v.id)))
+          .all()
+      : [];
+    const rows: VoterPicksDto[] = voters
+      .map((v) => {
+        const mine = votes.filter((x) => x.voterId === v.id);
+        const pick = (ch: Choice) => mine.filter((x) => x.choice === ch).map((x) => cookieName.get(x.cookieId) ?? "?").sort();
+        return { name: v.name ?? "(removed)", updatedAt: v.updatedAt, top: pick("top"), bottom: pick("bottom"), keep: pick("keep"), trash: pick("trash") };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name) || a.updatedAt.localeCompare(b.updatedAt));
+    return c.json(rows);
   });
 
   // ---- GET /api/results ----

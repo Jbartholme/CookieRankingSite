@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 
 // Reindeer can fly. Once the header (and its little reindeer game) scrolls out of view, a cookie
 // pops up somewhere on the page and a flying reindeer swoops after it. Each time it catches one,
-// the cookie vanishes in crumbs and a new one pops up somewhere else. It all happens on a fixed layer *behind* the page (z-index -1), so cards, the
-// ballot and every button sit on top: the chase only shows in the gaps, and ducks behind cards.
+// the cookie vanishes in crumbs and a new one pops up somewhere else.
+// It flies in front of the cards on a fixed layer that ignores taps (pointer-events: none),
+// so every button underneath still works.
 // Point at the reindeer (or tap near it) and it spooks and flies off. Decorative only.
 // Skipped entirely with reduced motion, and paused when the tab is hidden.
 

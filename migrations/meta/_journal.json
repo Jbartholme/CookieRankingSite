@@ -15,6 +15,13 @@
       "when": 1797093132836,
       "tag": "0001_cookie_description",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797101278324,
+      "tag": "0002_voter_name_not_unique",
+      "breakpoints": true
     }
   ]
 }

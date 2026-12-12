@@ -1,4 +1,4 @@
-import type { Choice, ContestDto, MyBallotDto, ResultsDto } from "../../src/shared/types";
+import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto } from "../../src/shared/types";
 
 export class ApiError extends Error {
   constructor(
@@ -35,4 +35,5 @@ export const api = {
     call<{ ok: true; ballotId: string; recoveryToken?: string }>("POST", "/api/ballot", body),
   claim: (token: string) => call<{ ok: true; ballotId: string }>("POST", "/api/ballot/claim", { token }),
   lookup: (name: string) => call<{ ok: true }>("POST", "/api/results/lookup", { name }),
+  votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),
 };

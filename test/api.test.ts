@@ -123,14 +123,42 @@ describe("names and the one-vote rule", () => {
     expect(displayNameError("Al")).toBeNull();
   });
 
-  it("gives a different device a 409 for a name that already voted, whatever the accents or case", async () => {
+  it("lets two different people with the same name vote from different devices", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    const first = await a.vote("Zoë Smith", picksFor(c.cookies));
+    expect(first.status).toBe(200);
+    const b = new Browser(undefined, "198.51.100.2");
+    const second = await b.vote("  zoe   SMITH ", picksFor(c.cookies, { top: [3, 4, 5] }));
+    expect(second.status).toBe(200);
+    expect(second.body.ballotId).not.toBe(first.body.ballotId);
+    const r = await b.json<{ ballots: number }>("GET", "/api/results");
+    expect(r.body.ballots).toBe(2);
+  });
+
+  it("lists who voted for what, by cookie name, for anyone", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    await a.vote("Grandma", picksFor(c.cookies, { newcomers: ["keep", "trash", "keep", "trash", "keep"] }));
+    const r = await new Browser(undefined, "198.51.100.9").json<{ name: string; top: string[]; bottom: string[]; keep: string[]; trash: string[] }[]>("GET", "/api/votes");
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveLength(1);
+    const row = r.body[0]!;
+    expect(row.name).toBe("Grandma");
+    expect(row.top).toHaveLength(3);
+    expect(row.bottom).toHaveLength(3);
+    expect(row.keep.length + row.trash.length).toBe(5);
+    const names = new Set(c.cookies.map((k) => k.name));
+    expect([...row.top, ...row.bottom, ...row.keep, ...row.trash].every((n) => names.has(n))).toBe(true);
+  });
+
+  it("blocks one device from holding two ballots under the same name", async () => {
     const a = new Browser();
     const c = await a.contest();
     expect((await a.vote("Zoë Smith", picksFor(c.cookies))).status).toBe(200);
-    const b = new Browser(undefined, "198.51.100.2");
-    const r = await b.vote("  zoe   SMITH ", picksFor(c.cookies));
+    const r = await a.vote("  zoe   SMITH ", picksFor(c.cookies));
     expect(r.status).toBe(409);
-    expect(r.body.message).toBe("That name already voted. Add a last initial, or ask the host.");
+    expect(r.body.message).toBe("This device already has a ballot with that name. Tap Edit on the results page, or add a last initial.");
   });
 
   it("never stores a raw IP", async () => {
