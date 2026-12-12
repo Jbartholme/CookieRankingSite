@@ -339,7 +339,8 @@ input[type="text"] {
 .save-link p { margin: 0 0 10px; color: var(--muted); }
 
 .music-toggle {
-  position: fixed;
+  /* absolute, not fixed: it sits in the green band and scrolls away with it, so it never covers a card */
+  position: absolute;
   right: max(12px, env(safe-area-inset-right, 0px));
   top: calc(10px + env(safe-area-inset-top, 0px));
   z-index: 35;
