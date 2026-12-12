@@ -136,6 +136,22 @@ describe("names and the one-vote rule", () => {
     expect(r.body.ballots).toBe(2);
   });
 
+  it("lists who voted for what, by cookie name, for anyone", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    await a.vote("Grandma", picksFor(c.cookies, { newcomers: ["keep", "trash", "keep", "trash", "keep"] }));
+    const r = await new Browser(undefined, "198.51.100.9").json<{ name: string; top: string[]; bottom: string[]; keep: string[]; trash: string[] }[]>("GET", "/api/votes");
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveLength(1);
+    const row = r.body[0]!;
+    expect(row.name).toBe("Grandma");
+    expect(row.top).toHaveLength(3);
+    expect(row.bottom).toHaveLength(3);
+    expect(row.keep.length + row.trash.length).toBe(5);
+    const names = new Set(c.cookies.map((k) => k.name));
+    expect([...row.top, ...row.bottom, ...row.keep, ...row.trash].every((n) => names.has(n))).toBe(true);
+  });
+
   it("blocks one device from holding two ballots under the same name", async () => {
     const a = new Browser();
     const c = await a.contest();

@@ -523,3 +523,14 @@ html.printing body { background: #fff; color: #000; }
 .podium-card.winner .photo { border-radius: 11px 11px 0 0; }
 .crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.25)); image-rendering: pixelated; }
 .list .podium { margin-top: 18px; }
+
+/* "Who voted for what" page (/votes) */
+.host { max-width: 1100px; padding-block: 24px 48px; }
+.host h1 { font-family: var(--font-display); font-weight: 400; margin: 0 0 4px; }
+.host .row { display: flex; gap: 8px; max-width: 420px; }
+.host-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.host-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.host-table th, .host-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.host-table thead th { font-family: var(--font-mono); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.host-table tbody th { white-space: nowrap; }
+.host-table .when { white-space: nowrap; color: var(--muted); font-size: 12px; }

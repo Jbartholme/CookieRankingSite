@@ -2,6 +2,16 @@
 
 export type Group = "classic" | "newcomer";
 export type Choice = "top" | "bottom" | "keep" | "trash";
+/** One row of the "who voted for what" page: a voter's name and what they picked (cookie names). */
+export interface VoterPicksDto {
+  name: string;
+  updatedAt: string;
+  top: string[];
+  bottom: string[];
+  keep: string[];
+  trash: string[];
+}
+
 export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";
 export const LIST_IDS: ListId[] = ["classics_nice", "classics_naughty", "newcomers_nice", "newcomers_naughty"];
 
