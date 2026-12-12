@@ -13,6 +13,7 @@ import { Results } from "./components/Results";
 import { Santa } from "./components/Santa";
 import { DalaPeek } from "./components/DalaPeek";
 import { SkyChase } from "./components/SkyChase";
+import { SecretCredits } from "./components/SecretCredits";
 import { Snow } from "./components/Snow";
 
 // One page, no reloads, so the music never stops between screens.
@@ -271,6 +272,7 @@ export function App() {
       <footer className="foot">
         {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
         <a href="/votes">Who voted for what</a> · <a href="/audio/CREDITS.md">Music credits</a>
+        {view !== "santa" && <SecretCredits />}
       </footer>
       {(view === "ballot" || view === "results") && <SkyChase key={view} />}
       <MusicToggle />
