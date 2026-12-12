@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
@@ -283,6 +283,7 @@ export interface ResultsProps {
 export function Results({ contest, results, live, ballots, recoveryLink, onDismissLink, onEdit, onVoteAnother }: ResultsProps) {
   const [copied, setCopied] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const closeGame = useCallback(() => setPlaying(false), []);
   const wide = useWide();
   const closed = (results?.status ?? contest.status) === "closed";
   const v = (id: ListId) => results?.verdicts[id] ?? null;
@@ -373,7 +374,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             <small>A mini game: run, hop and eat every cookie.</small>
           </span>
         </button>
-        {playing && <ReindeerRun onClose={() => setPlaying(false)} />}
+        {playing && <ReindeerRun players={ballots.map((b) => ({ id: b.ballotId, name: b.name }))} onClose={closeGame} />}
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}
         {!wide && hasPanel && (
           ballots.length > 0 ? (

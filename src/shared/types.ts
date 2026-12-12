@@ -81,3 +81,27 @@ export interface MyBallotDto {
   name: string;
   picks: Record<string, Choice>;
 }
+
+// ---- Reindeer Run (mini game) ----
+export interface RunBoardRow {
+  name: string;
+  value: number;
+  /** True when this ballot is on the device asking. */
+  mine: boolean;
+}
+export interface RunBoardDto {
+  cookies: RunBoardRow[];
+  meters: RunBoardRow[];
+  players: number;
+}
+export interface RunFinishDto {
+  ok: true;
+  bestCookies: number;
+  bestMeters: number;
+  newCookiesBest: boolean;
+  newMetersBest: boolean;
+  /** 1 = first place on that board. */
+  rankCookies: number;
+  rankMeters: number;
+  players: number;
+}
