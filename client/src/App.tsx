@@ -271,7 +271,7 @@ export function App() {
       )}
       <footer className="foot">
         {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
-        <a href="/votes">Who voted for what</a> · <a href="/audio/CREDITS.md">Music credits</a>
+        <a href="/votes">Who voted for what</a> · <a href="/achievements">Who unlocked what</a> · <a href="/audio/CREDITS.md">Music credits</a>
         {view !== "santa" && <SecretCredits />}
       </footer>
       {(view === "ballot" || view === "results") && <SkyChase key={view} />}

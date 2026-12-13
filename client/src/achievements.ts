@@ -1,4 +1,4 @@
-import type { ContestDto, MyBallotDto } from "../../src/shared/types";
+import type { ContestDto, MyBallotDto, VoterPicksDto } from "../../src/shared/types";
 
 // Secret achievements, earned per person from their own ballot. Jordan's list (messages verbatim;
 // names and thresholds as Jordan approved 12/13). The cookie lists count classics on Top/Bottom,
@@ -199,6 +199,19 @@ export const ACHIEVEMENTS: Achievement[] = [
 /** The achievements one ballot earned, in list order (Top ones first). */
 export function earnedBy(contest: ContestDto, b: MyBallotDto): Achievement[] {
   const s = statsFor(contest, b);
+  return ACHIEVEMENTS.filter((a) => a.test(s));
+}
+
+/** Achievements from a /api/votes row (cookie names, not ids), for the public achievements page. */
+export function earnedByRow(row: VoterPicksDto): Achievement[] {
+  const kept = row.newcomers.filter((n) => n.choice === "keep").map((n) => n.name);
+  const trashed = row.newcomers.filter((n) => n.choice === "trash").map((n) => n.name);
+  const s: Stats = {
+    liked: new Set([...row.top.map((c) => c.name), ...kept]),
+    disliked: new Set([...row.bottom.map((c) => c.name), ...trashed]),
+    kept: kept.length,
+    trashed: trashed.length,
+  };
   return ACHIEVEMENTS.filter((a) => a.test(s));
 }
 
