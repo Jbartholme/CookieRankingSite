@@ -16,8 +16,14 @@
     "run_worker_first": true
   },
 
-  // Same account and zone as the calendar. The workers.dev address stays on as a fallback.
-  "routes": [{ "pattern": "cookies.kyngrove.com", "custom_domain": true }],
+  // thecookiething.com is the real address. www and the old cookies.kyngrove.com stay attached
+  // so old links keep working: the Worker sends them on to thecookiething.com (see LEGACY_HOSTS).
+  // The workers.dev address stays on as a fallback.
+  "routes": [
+    { "pattern": "thecookiething.com", "custom_domain": true },
+    { "pattern": "www.thecookiething.com", "custom_domain": true },
+    { "pattern": "cookies.kyngrove.com", "custom_domain": true }
+  ],
   "workers_dev": true,
 
   "d1_databases": [
@@ -51,7 +57,9 @@
     "TURNSTILE_SITE_KEY": "1x00000000000000000000BB",
     // The address the printed QR code points to. Switch to the workers.dev
     // address if the custom domain is not ready.
-    "PUBLIC_URL": "https://cookies.kyngrove.com",
+    "PUBLIC_URL": "https://thecookiething.com",
+    // Hosts that redirect (301) to PUBLIC_URL, same path. Comma-separated.
+    "LEGACY_HOSTS": "www.thecookiething.com,cookies.kyngrove.com",
     // A small instruction-tuned model from the Workers AI catalog.
     "VERDICT_MODEL": "@cf/meta/llama-3.2-3b-instruct",
     // "0" turns Santa's verdict off (no model calls). Local dev sets this to "0" in .dev.vars.

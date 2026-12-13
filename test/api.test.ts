@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
-import { Browser, CLOSES_AT, picksFor, resetDb, seed } from "./helpers";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { Browser, CLOSES_AT, OPEN_TIME, picksFor, resetDb, seed } from "./helpers";
+import { createApp } from "../src/worker/app";
 import { normalizeName, displayNameError } from "../src/shared/normalize";
 import { sha256Hex } from "../src/worker/lib/crypto";
 import { verifyTurnstile } from "../src/worker/lib/turnstile";
@@ -34,7 +36,7 @@ describe("GET /api/contest", () => {
     const csp = res.headers.get("Content-Security-Policy")!;
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("https://challenges.cloudflare.com");
-    expect(csp).toContain("wss://cookies.kyngrove.com");
+    expect(csp).toContain("wss://thecookiething.com");
     expect(csp).not.toContain("cloudflareinsights");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
@@ -447,5 +449,16 @@ describe("media and misc", () => {
     const b = new Browser();
     const res = await b.req("POST", "/api/results/lookup", { name: "x" }, { Origin: "https://evil.example" });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("old addresses", () => {
+  it.each(["cookies.kyngrove.com", "www.thecookiething.com"])("%s sends people to thecookiething.com, same path", async (host) => {
+    const app = createApp({ now: () => OPEN_TIME, fetch });
+    const ctx = createExecutionContext();
+    const res = await app.fetch(new Request(`https://${host}/votes?x=1`), env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("https://thecookiething.com/votes?x=1");
   });
 });

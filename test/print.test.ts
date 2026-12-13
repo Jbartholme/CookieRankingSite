@@ -24,6 +24,6 @@ describe("/print QR code", () => {
   it("decodes to the configured address", async () => {
     const res = await new Browser().req("GET", "/api/qr.svg");
     expect(res.headers.get("Content-Type")).toBe("image/svg+xml");
-    expect(decodeSvg(await res.text())).toBe("https://cookies.kyngrove.com");
+    expect(decodeSvg(await res.text())).toBe("https://thecookiething.com");
   });
 });

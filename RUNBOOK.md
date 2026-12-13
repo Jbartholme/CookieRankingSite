@@ -12,9 +12,9 @@ npx wrangler login          # opens a browser to sign in to Cloudflare
 
 ## 1. Before deploying (Cloudflare dashboard)
 
-1. **Turnstile:** create a widget for `cookies.kyngrove.com` (Invisible or Managed). Copy the
+1. **Turnstile:** create a widget for `thecookiething.com` (Invisible or Managed). Copy the
    **site key** into `wrangler.jsonc` under `vars.TURNSTILE_SITE_KEY`. Keep the **secret key** for step 2.
-2. **Web Analytics:** turn it on for the `cookies.kyngrove.com` hostname. If the dashboard asks for a
+2. **Web Analytics:** turn it on for the `thecookiething.com` hostname. If the dashboard asks for a
    JS beacon instead, follow the comment in `client/index.html` and set `WEB_ANALYTICS_BEACON` to `"1"`.
 3. **Confirm on Cloudflare's pricing pages** (not stated here as facts): Turnstile is free at this volume,
    how far back D1 Time Travel reaches on your plan, cron triggers are on your plan, Durable Objects
@@ -49,7 +49,7 @@ npm run deploy
 ```
 
 `npm run deploy` builds the client and creates the Durable Object, the AI binding, the hourly cron
-and the `cookies.kyngrove.com` custom domain from `wrangler.jsonc`. The `*.workers.dev` address it
+and the `thecookiething.com` custom domain from `wrangler.jsonc`. The `*.workers.dev` address it
 prints is the fallback.
 
 **Never commit secrets.** This repo is public. Secrets live only in Cloudflare (`wrangler secret put`)
@@ -77,7 +77,7 @@ npm run reset-votes -- --remote --yes    # deletes EVERY ballot, real and preten
 ```
 
 Contest, cookies, photos and music stay. Then, on every phone or computer that voted before, open
-`https://cookies.kyngrove.com/reset`. It forgets that device's ballots and saved draft, so the site
+`https://thecookiething.com/reset`. It forgets that device's ballots and saved draft, so the site
 treats it as a brand-new voter. (`/reset` never deletes anything from the database.)
 
 ## 2d. Wipe Reindeer Run scores
@@ -148,7 +148,7 @@ The timestamp is UTC: 10:00 AM Pacific on 12/20 is `2026-12-20T18:00:00Z`.
 
 ## 8. Print the QR page
 
-Open `https://cookies.kyngrove.com/print`, press **Print this page** (US Letter). The QR code points at
+Open `https://thecookiething.com/print`, press **Print this page** (US Letter). The QR code points at
 `vars.PUBLIC_URL` in `wrangler.jsonc`; if the custom domain isn't ready, set it to the workers.dev
 address and redeploy.
 

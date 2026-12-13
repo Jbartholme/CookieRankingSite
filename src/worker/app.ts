@@ -101,6 +101,17 @@ export function createApp(deps: Deps) {
     c.set("deps", deps);
     await next();
   });
+  // Old addresses (cookies.kyngrove.com, www) go to the real one, keeping the path.
+  app.use("*", async (c, next) => {
+    const host = new URL(c.req.url).host.toLowerCase();
+    const legacy = (c.env.LEGACY_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+    if (legacy.includes(host)) {
+      const url = new URL(c.req.url);
+      const target = new URL(url.pathname + url.search, c.env.PUBLIC_URL);
+      return c.redirect(target.toString(), 301);
+    }
+    await next();
+  });
   app.use("*", securityHeaders());
   // Same-origin JSON only. 16 KB is plenty for a ballot of ~30 cookies.
   app.use("/api/*", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "too_large", message: "That request is too big." }, 413) }));
