@@ -695,3 +695,5 @@ html.printing body { background: #fff; color: #000; }
 .trophy-secret { margin: 20px 0 0; color: var(--muted); font-weight: 600; }
 .votes-link a { color: inherit; }
 .votes-link a + a { margin-left: 14px; }
+.lede.thing-note { font-style: italic; opacity: 0.9; max-width: 62ch; }
+.lede + .lede { margin-top: 8px; }

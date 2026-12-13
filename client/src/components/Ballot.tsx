@@ -163,9 +163,13 @@ export function Ballot(props: BallotProps) {
     <>
       <header className="band band-wide">
         <div className="band-inner">
-          <p className="eyebrow">{contest.title}</p>
-          <h1>Pick your favorite Christmas cookies</h1>
+          <h1>{contest.title}</h1>
+          <p className="lede thing-note">
+            Back in Viking times, a &ldquo;thing&rdquo; was where everyone gathered to settle the big questions and cast their votes. This
+            year, the big question is cookies.
+          </p>
           <p className="lede">
+            <strong>Pick your favorite Christmas cookies.</strong>{" "}
             {closed ? "Voting has closed. Thanks for playing!" : `Voting closes ${pacificDateTime(contest.closesAt)}.`}
           </p>
         </div>

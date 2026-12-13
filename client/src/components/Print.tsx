@@ -13,7 +13,7 @@ export function Print() {
   const url = contest?.publicUrl ?? "";
   return (
     <main className="print-page">
-      <h1>{contest?.title ?? "Christmas Cookie Vote"}</h1>
+      <h1>{contest?.title ?? "The Reed Christmas Cookie Thing"}</h1>
       <img className="qr" src="/api/qr.svg" alt={`QR code for ${url}`} />
       <p className="print-url">{url.replace(/^https?:\/\//, "")}</p>
       <ol className="print-steps">
