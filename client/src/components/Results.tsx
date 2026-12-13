@@ -7,7 +7,7 @@ import { ReindeerChase } from "./ReindeerChase";
 import { ReindeerRun } from "./ReindeerRun";
 import { useWide } from "./Ballot";
 import { sprinkleBurst } from "../sprinkles";
-import { earnedBy } from "../achievements";
+import { cardText, earnedBy } from "../achievements";
 import { load, save } from "../storage";
 
 // Achievements already minimized on this device, as "<achievementId>:<ballotId>". The three
@@ -106,9 +106,16 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
               Achievement unlocked · {b.name} · {a.side === "top" ? "Top" : "Bottom"}
             </p>
             <h2>{a.title}</h2>
-            <p>{a.message.replace("{name}", b.name)}</p>
-            {a.more && <p>{a.more}</p>}
-            {a.sign && <p className="sign">{a.sign}</p>}
+            {(() => {
+              const t = cardText(a, contest, b);
+              return (
+                <>
+                  <p>{t.message}</p>
+                  {t.more && <p>{t.more}</p>}
+                  {t.sign && <p className="sign">{t.sign}</p>}
+                </>
+              );
+            })()}
           </div>
           <button type="button" className="link achievement-close" onClick={() => minimize(key)}>
             Minimize
