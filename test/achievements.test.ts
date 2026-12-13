@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earnedBy } from "../client/src/achievements";
+import { cardText, earnedBy } from "../client/src/achievements";
 import type { Choice, ContestDto } from "../src/shared/types";
 
 const NAMES = [
@@ -57,5 +57,14 @@ describe("achievements", () => {
   });
   it("Bottom side: Grinch cookie, chocolate and butter haters", () => {
     expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sanbaskles: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
+  });
+});
+
+describe("achievement card text", () => {
+  it("fills in the name and the cookies the voter picked", () => {
+    const b = { ballotId: "b", name: "Mia", picks: { Krumkaka: "top", Rosettes: "top", Havreflarn: "keep", Spritz: "bottom" } as Record<string, Choice> };
+    const dala = earnedBy(contest, b).find((a) => a.id === "dala")!;
+    expect(cardText(dala, contest, b).message).toBe("Uff da, Mia! You picked Havreflarn, Krumkaka and Rosettes. That’s real Scandinavian taste.");
+    expect(cardText(dala, contest, b).sign).toBe("Skål, the Vikings");
   });
 });
