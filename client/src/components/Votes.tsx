@@ -5,12 +5,12 @@ import { api, ApiError } from "../api";
 // /votes: every ballot, one row per person, laid out like the results page.
 // The name stays put on the left; the picks (Top, Bottom, then every newcomer) scroll sideways.
 
-function Chip({ c, tag }: { c: PickedCookieDto; tag?: "keep" | "trash" | null }) {
+function Chip({ c, tag }: { c: PickedCookieDto; tag?: "keep" | "trash" | "na" | null }) {
   return (
     <span className={`vchip${tag ? ` vchip-${tag}` : ""}`}>
       <span className="vchip-photo">{c.photoUrl ? <img src={c.photoUrl} alt="" loading="lazy" decoding="async" /> : null}</span>
       <span className="vchip-name">{c.name}</span>
-      {tag !== undefined && <span className="vchip-tag">{tag === "keep" ? "Keep" : tag === "trash" ? "Trash" : "–"}</span>}
+      {tag !== undefined && <span className="vchip-tag">{tag === "keep" ? "Keep" : tag === "trash" ? "Trash" : tag === "na" ? "NA" : "–"}</span>}
     </span>
   );
 }

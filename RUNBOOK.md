@@ -106,8 +106,8 @@ The seed refuses to delete a cookie that has votes unless you add `--force`. Add
 ## 4. Add or swap a photo
 
 ```
-npm run photo -- --remote --contest 2026-christmas --cookie "Krumkake" ./krumkake.jpg
-npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkake.jpg or havreflarn.jpg
+npm run photo -- --remote --contest 2026-christmas --cookie "Krumkaka" ./krumkaka.jpg
+npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkaka.jpg or havreflarn.jpg
 ```
 
 Photos are resized to 900 px, stripped of location data, and given a new address each time, so the

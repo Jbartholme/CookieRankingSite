@@ -266,6 +266,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const touch = window.matchMedia("(pointer: coarse)").matches;
     let mode: Phase = "ready";
     const setMode = (m: Phase) => {
       mode = m;
@@ -733,11 +734,11 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
         text("REINDEER RUN", W / 2, 94, 17, gold);
         text(easy ? "BEGINNER" : "NORMAL", W / 2, 112, 11, easy ? "#7CFC9A" : "#ff8a5a");
         text(easy ? "Slow and easy. Eat cookies!" : "Fast, and it gets harder.", W / 2, 128, 8, "#fff");
-        text("\u25C0 \u25B6  change lane", W / 2, 148, 9, "#c9d6e6");
-        text("\u25B2  hop the drifts", W / 2, 161, 9, "#c9d6e6");
+        text(touch ? "Swipe \u25C0 \u25B6  change lane" : "\u2190 \u2192 keys  change lane", W / 2, 148, 9, "#c9d6e6");
+        text(touch ? "Swipe \u25B2  hop the drifts" : "SPACE or \u2191  hop the drifts", W / 2, 161, 9, "#c9d6e6");
         text("Dodge the trees", W / 2, 174, 9, "#c9d6e6");
         text("Glowing cookies = power-ups!", W / 2, 192, 9, "#8fd3ff");
-        if (Math.floor(t * 2) % 2) text("TAP OR PRESS SPACE", W / 2, 228, 10, "#fff");
+        if (Math.floor(t * 2) % 2) text(touch ? "TAP TO START" : "PRESS SPACE", W / 2, 228, 10, "#fff");
       } else if (mode === "over") {
         ctx.fillStyle = "rgba(5,10,40,0.7)";
         ctx.fillRect(0, 60, W, 110);
@@ -751,12 +752,13 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.ctrlKey || e.metaKey || e.altKey) return; // the wrapper handles Escape
       if ((e.target as HTMLElement | null)?.tagName === "SELECT" && mode !== "play") return;
-      const k = e.key.toLowerCase();
-      if (k === "arrowleft" || k === "a") {
+      // Arrow keys and the space bar (by key or physical code, so every keyboard layout works).
+      const k = e.code === "Space" ? " " : e.key.toLowerCase();
+      if (k === "arrowleft" || k === "left" || k === "a") {
         if (!e.repeat) move(-1);
-      } else if (k === "arrowright" || k === "d") {
+      } else if (k === "arrowright" || k === "right" || k === "d") {
         if (!e.repeat) move(1);
-      } else if (k === "arrowup" || k === "w" || k === " ") {
+      } else if (k === "arrowup" || k === "up" || k === "w" || k === " " || k === "spacebar") {
         if (!e.repeat) jump();
       } else if (k === "enter") {
         if (mode !== "play" && (e.target as HTMLElement | null)?.tagName !== "BUTTON") start();
@@ -764,32 +766,42 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
       } else return;
       e.preventDefault();
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    // Nothing behind the game keeps focus, so Space can't also press the button that opened it.
+    (document.activeElement as HTMLElement | null)?.blur?.();
 
-    let sx = 0, sy = 0, swiped = false;
+    // Swipes work anywhere on the game screen (not just the canvas): finger right or left changes
+    // lane, finger up hops. Each swipe re-arms from where the finger is, so one long drag can
+    // change lanes twice. Taps on the buttons and the player picker are left alone.
+    const surface = (canvas.closest(".run-overlay") as HTMLElement | null) ?? canvas;
+    let sx = 0, sy = 0, tracking = false, swiped = false;
+    const onControl = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.("button, select, a, .run-board, .run-result");
     const down = (e: PointerEvent) => {
+      if (onControl(e)) return;
+      tracking = true;
+      swiped = false;
       sx = e.clientX;
       sy = e.clientY;
-      swiped = false;
-      canvas.setPointerCapture(e.pointerId);
     };
     const moveP = (e: PointerEvent) => {
-      if (swiped || mode !== "play") return;
+      if (!tracking || mode !== "play") return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) {
-        swiped = true;
         move(dx > 0 ? 1 : -1);
-      } else if (dy < -28) {
-        swiped = true;
+      } else if (dy < -28 && Math.abs(dy) > Math.abs(dx)) {
         jump();
-      }
+      } else return;
+      swiped = true;
+      sx = e.clientX;
+      sy = e.clientY;
     };
-    const up = () => {
-      if (!swiped && mode !== "play") start();
+    const up = (e: PointerEvent) => {
+      if (tracking && !swiped && mode !== "play" && !onControl(e)) start();
+      tracking = false;
     };
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", moveP);
-    canvas.addEventListener("pointerup", up);
+    surface.addEventListener("pointerdown", down);
+    surface.addEventListener("pointermove", moveP);
+    surface.addEventListener("pointerup", up);
 
     let raf = 0, last = performance.now();
     const loop = (now: number) => {
@@ -803,10 +815,10 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", onKey);
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", moveP);
-      canvas.removeEventListener("pointerup", up);
+      window.removeEventListener("keydown", onKey, true);
+      surface.removeEventListener("pointerdown", down);
+      surface.removeEventListener("pointermove", moveP);
+      surface.removeEventListener("pointerup", up);
       document.body.style.overflow = prevOverflow;
       sfx.close();
     };
@@ -857,7 +869,7 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
           </button>
         </div>
         <div className="run-stage">
-          <canvas ref={canvasRef} width={W} height={H} className="run-canvas" aria-label="Reindeer Run game. Arrow keys or swipe to change lanes, space or swipe up to hop." />
+          <canvas ref={canvasRef} width={W} height={H} className="run-canvas" aria-label="Reindeer Run game. Left and right arrow keys or swipe left and right to change lanes; space bar, up arrow or swipe up to hop." />
           {phase === "over" && outcome && !showBoard && <ResultPanel o={outcome} onAgain={() => inputRef.current.start()} onRetry={() => void save(lastRun.current.cookies, lastRun.current.meters)} onBoard={() => (setShowBoard(true), void loadBoard())} />}
           {showBoard && <Board board={board} error={boardError} initialMode={mode} />}
         </div>

@@ -31,7 +31,7 @@ export const photoUrl = (key: string | null) => (key ? `/img/${key}` : null);
 /** Cookies A to Z within each group, Classics first. Never includes anything about bakers. */
 export async function getCookies(db: Db, contestId: string): Promise<CookieDto[]> {
   const rows = await db.select().from(schema.cookie).where(eq(schema.cookie.contestId, contestId)).all();
-  const dto = rows.map((r) => ({ id: r.id, grp: r.grp, name: r.name, description: r.description, photoUrl: photoUrl(r.photoKey) }));
+  const dto = rows.map((r) => ({ id: r.id, grp: r.grp, name: r.name, description: r.description, photoUrl: photoUrl(r.photoKey), limited: !!r.limited }));
   return [...dto.filter((c) => c.grp === "classic").sort(byName), ...dto.filter((c) => c.grp === "newcomer").sort(byName)];
 }
 

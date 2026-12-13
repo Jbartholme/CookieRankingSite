@@ -61,8 +61,16 @@
     {
       "key": "krumkake",
       "grp": "classic",
-      "name": "Krumkake",
-      "description": "Thin, crisp Norwegian cones"
+      "name": "Krumkaka",
+      "description": "Thin, crisp Norwegian cones",
+      "limited": true
+    },
+    {
+      "key": "ladylocks",
+      "grp": "newcomer",
+      "name": "Ladylocks",
+      "description": "Cream horn filling",
+      "limited": true
     },
     {
       "key": "lemon-tea-squares",
@@ -110,12 +118,13 @@
       "key": "rosettes",
       "grp": "classic",
       "name": "Rosettes",
-      "description": "Lacy fried Swedish snowflakes"
+      "description": "Lacy fried Swedish snowflakes",
+      "limited": true
     },
     {
       "key": "sandbaskles",
       "grp": "classic",
-      "name": "Sandbakkels",
+      "name": "Sanbaskles",
       "description": "Fluted Norwegian butter tarts"
     },
     {
@@ -143,10 +152,16 @@
       "description": "Sparkly stars and trees"
     },
     {
+      "key": "surprise-package-cherry",
+      "grp": "classic",
+      "name": "Surprise Package Cherry",
+      "description": "Has a chocolate cherry filling"
+    },
+    {
       "key": "surprise-package",
       "grp": "classic",
-      "name": "Surprise Package",
-      "description": "Hidden mint or cherry"
+      "name": "Surprise Package Mint",
+      "description": "Has a chocolate mint filling"
     },
     {
       "key": "tassie",

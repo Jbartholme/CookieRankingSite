@@ -21,7 +21,7 @@ async function liveResults(now = new Date("2026-12-15T18:00:00Z")) {
 describe("Santa's verdict (AI mocked)", () => {
   it("sends only cookie names to the model, once per list", async () => {
     const c = await new Browser().contest();
-    await new Browser(undefined, "198.51.100.1").vote("Secret Name", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash", "trash"] }));
+    await new Browser(undefined, "198.51.100.1").vote("Secret Name", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash", "trash", "trash"] }));
     const prompts: string[] = [];
     const ai: AiLike = {
       async run(_model, input) {

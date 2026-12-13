@@ -8,7 +8,7 @@ beforeEach(resetDb);
 describe("seed script", () => {
   it("re-seeding twice changes nothing", async () => {
     const first = await seed();
-    expect(first.changes.length).toBe(26); // contest + 25 cookies
+    expect(first.changes.length).toBe(28); // contest + 27 cookies
     const again = await seed();
     expect(again.statements).toEqual([]);
     expect(again.changes).toEqual([]);
@@ -34,7 +34,7 @@ describe("seed script", () => {
     const file = seedFile();
     file.cookies.find((x) => x.key === "krumkake")!.description = "Crisp cones";
     const plan = await seed(file);
-    expect(plan.changes).toEqual(['description of "Krumkake": "Crisp cones"']);
+    expect(plan.changes).toEqual(['description of "Krumkaka": "Crisp cones"']);
     expect(await env.DB.prepare("SELECT description FROM cookie WHERE key = 'krumkake'").first("description")).toBe("Crisp cones");
   });
 

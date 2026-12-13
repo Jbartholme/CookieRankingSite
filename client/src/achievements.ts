@@ -1,14 +1,17 @@
 import type { ContestDto, MyBallotDto } from "../../src/shared/types";
 
 // Secret achievements, earned per person from their own ballot. Jordan's list (names and
-// messages verbatim). Newcomers can't go on Top or Bottom, so a Keep counts as "Top" and a
-// Trash counts as "Bottom" for these rules (e.g. "3+ new cookies" means 3+ Kept or Trashed).
+// messages verbatim). The cookie-list rules count only the classics a person put on Top or
+// Bottom. Newcomers only count for Early Adopter / Fear of Change, which need ALL of them Kept /
+// Trashed. (Counting every Keep and Trash made everyone unlock a pile of them.) Exception:
+// Sweater Weather and Citrus Snob name newcomers (London Fog, Chocolate Orange, Cranberry Orange)
+// and couldn't be earned without them, so a Keep of those counts there.
 
 export const FRANKIE_FAVORITES = ["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"];
-const SCANDI = ["Havreflarn", "Krumkake", "Rock-a-byes (Krokta)", "Rosettes", "Sandbakkels", "Spritz"];
+const SCANDI = ["Havreflarn", "Krumkaka", "Rock-a-byes (Krokta)", "Rosettes", "Sanbaskles", "Spritz"];
 const COCOA = ["Chocolate Orange", "Fudge", "Fudge Nut Cupcakes", "Hot Chocolate Pinwheels"];
 const NUTS = ["Fudge Nut Cupcakes", "Pecan Balls", "Tassies"];
-const BUTTER = ["Sandbakkels", "Scotch Shortbread", "Spritz", "Sparkling Butter Toffee"];
+const BUTTER = ["Sanbaskles", "Scotch Shortbread", "Spritz", "Sparkling Butter Toffee"];
 const SWEATER = ["London Fog", "Lemon Tea Squares", "Scotch Shortbread"];
 const CITRUS = ["Chocolate Orange", "Cranberry Orange Shortbread", "Lemon Tea Squares"];
 
@@ -21,7 +24,7 @@ export interface Achievement {
   icon: string; // emoji, or "dala" / "coal" for the pixel art badges
   more?: string; // an optional second paragraph
   sign?: string; // an optional sign-off line
-  test: (s: { top: Set<string>; bottom: Set<string>; kept: number; trashed: number }) => boolean;
+  test: (s: { top: Set<string>; bottom: Set<string>; keptNames: Set<string>; kept: number; trashed: number; newcomers: number }) => boolean;
 }
 
 const count = (set: Set<string>, names: string[]) => names.filter((n) => set.has(n)).length;
@@ -53,7 +56,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: "Early Adopter",
     icon: "✨",
     message: "Decades of tradition and you dumped it for the new kids. Hope that shiny new recipe was worth it.",
-    test: (s) => s.kept >= 3,
+    test: (s) => s.newcomers > 0 && s.kept === s.newcomers,
   },
   {
     id: "cocoa",
@@ -85,7 +88,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: "Sweater Weather",
     icon: "🧣",
     message: "You own a cardigan and have opinions about tea. Your pinky went up just reading the cookie list.",
-    test: (s) => count(s.top, SWEATER) === SWEATER.length,
+    test: (s) => count(new Set([...s.top, ...s.keptNames]), SWEATER) === SWEATER.length,
   },
   {
     id: "citrus",
@@ -93,7 +96,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: "Citrus Snob",
     icon: "🍋",
     message: "Scurvy could never. You're the only person treating the Christmas plate like a serving of fruit.",
-    test: (s) => count(s.top, CITRUS) >= 2,
+    test: (s) => count(new Set([...s.top, ...s.keptNames]), CITRUS) >= 2,
   },
   // ---- Bottom 5 ----
   {
@@ -126,7 +129,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: "Fear of Change",
     icon: "🙈",
     message: "You didn't even give them a chance. They showed up nervous on their first Christmas and you shoved them to the bottom.",
-    test: (s) => s.trashed >= 3,
+    test: (s) => s.newcomers > 0 && s.trashed === s.newcomers,
   },
   {
     id: "chocvillain",
@@ -149,17 +152,23 @@ export const ACHIEVEMENTS: Achievement[] = [
 /** The achievements one ballot earned, in list order (Top ones first). */
 export function earnedBy(contest: ContestDto, b: MyBallotDto): Achievement[] {
   const byId = new Map(contest.cookies.map((k) => [k.id, k.name]));
+  const optional = new Set(contest.cookies.filter((k) => k.grp === "newcomer" && k.limited).map((k) => k.id));
   const top = new Set<string>();
   const bottom = new Set<string>();
+  const keptNames = new Set<string>();
   let kept = 0;
   let trashed = 0;
   for (const [id, ch] of Object.entries(b.picks)) {
     const name = byId.get(id);
     if (!name) continue;
-    if (ch === "top" || ch === "keep") top.add(name);
-    else bottom.add(name);
+    if (ch === "top") top.add(name);
+    if (ch === "bottom") bottom.add(name);
+    if (ch === "keep") keptNames.add(name);
+    // Early Adopter / Fear of Change count only the newcomers everyone could taste.
+    if (optional.has(id)) continue;
     if (ch === "keep") kept++;
     if (ch === "trash") trashed++;
   }
-  return ACHIEVEMENTS.filter((a) => a.test({ top, bottom, kept, trashed }));
+  const newcomers = contest.cookies.filter((k) => k.grp === "newcomer" && !k.limited).length;
+  return ACHIEVEMENTS.filter((a) => a.test({ top, bottom, keptNames, kept, trashed, newcomers }));
 }

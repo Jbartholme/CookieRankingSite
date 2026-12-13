@@ -25,7 +25,7 @@ export function useWide(): boolean {
 
 const GROUPS = {
   classic: { title: "Classics", rule: `Tap Top on ${CLASSIC_MIN} to ${CLASSIC_PICKS} and Bottom on ${CLASSIC_MIN} to ${CLASSIC_PICKS}`, a: "top", b: "bottom", aLabel: "Top", bLabel: "Bottom" },
-  newcomer: { title: "Newcomers", rule: "Keep or Trash each one", a: "keep", b: "trash", aLabel: "Keep", bLabel: "Trash" },
+  newcomer: { title: "Newcomers", rule: "Keep, Trash or NA each one", a: "keep", b: "trash", aLabel: "Keep", bLabel: "Trash" },
 } as const;
 
 export interface BallotProps {
@@ -57,9 +57,11 @@ export function Ballot(props: BallotProps) {
   const count = (choice: Choice) => Object.values(picks).filter((p) => p === choice).length;
   const top = count("top");
   const bottom = count("bottom");
-  const rated = newcomers.filter((c) => picks[c.id]).length;
+  // "Limited" newcomers weren't shipped to every household, so rating them is optional.
+  const required = newcomers.filter((c) => !c.limited);
+  const rated = required.filter((c) => picks[c.id]).length;
   const nameErr = displayNameError(name);
-  const complete = top >= CLASSIC_MIN && top <= CLASSIC_PICKS && bottom >= CLASSIC_MIN && bottom <= CLASSIC_PICKS && rated === newcomers.length;
+  const complete = top >= CLASSIC_MIN && top <= CLASSIC_PICKS && bottom >= CLASSIC_MIN && bottom <= CLASSIC_PICKS && rated === required.length;
 
   useEffect(() => {
     if (!zoom) return;
@@ -103,7 +105,7 @@ export function Ballot(props: BallotProps) {
   const missing: string[] = [];
   if (top < CLASSIC_MIN) missing.push(`${CLASSIC_MIN - top} more Top`);
   if (bottom < CLASSIC_MIN) missing.push(`${CLASSIC_MIN - bottom} more Bottom`);
-  if (rated < newcomers.length) missing.push(`${newcomers.length - rated} newcomer${newcomers.length - rated === 1 ? "" : "s"} to rate`);
+  if (rated < required.length) missing.push(`${required.length - rated} newcomer${required.length - rated === 1 ? "" : "s"} to rate`);
   if (nameErr) missing.push("your name");
 
   const status = closed
@@ -112,7 +114,7 @@ export function Ballot(props: BallotProps) {
 
   const groups: ("classic" | "newcomer")[] = tab === "all" ? ["classic", "newcomer"] : [tab];
 
-  const totalNeeded = CLASSIC_MIN * 2 + newcomers.length;
+  const totalNeeded = CLASSIC_MIN * 2 + required.length;
   const done = Math.min(top, CLASSIC_MIN) + Math.min(bottom, CLASSIC_MIN) + rated;
   const pct = Math.round((done / Math.max(1, totalNeeded)) * 100);
   const sendLabel = props.busy ? "Sending…" : props.editingName ? "Save my changes" : "Send my votes";
@@ -120,7 +122,7 @@ export function Ballot(props: BallotProps) {
   const counts = [
     { label: "Top", n: top, of: CLASSIC_PICKS, need: CLASSIC_MIN },
     { label: "Bottom", n: bottom, of: CLASSIC_PICKS, need: CLASSIC_MIN },
-    { label: "Newcomers", n: rated, of: newcomers.length, need: newcomers.length },
+    { label: "Newcomers", n: rated, of: required.length, need: required.length },
   ];
   const meter = (
     <div className="meter" aria-hidden="true">
@@ -196,7 +198,7 @@ export function Ballot(props: BallotProps) {
           <DalaPeek from="top" delay={2} />
           <li><b>1</b><span>Browse the plate. Tap a photo to see it bigger.</span></li>
           <li><b>2</b><span>Classics: tap Top on {CLASSIC_MIN} to {CLASSIC_PICKS} favorites and Bottom on {CLASSIC_MIN} to {CLASSIC_PICKS} least favorites.</span></li>
-          <li><b>3</b><span>Newcomers: tap Keep or Trash on each one.</span></li>
+          <li><b>3</b><span>Newcomers: tap Keep or Trash on each one, or NA if you didn't get it.</span></li>
           <li><b>4</b><span>Type your name and tap Send.</span></li>
         </ol>
 
@@ -226,11 +228,17 @@ export function Ballot(props: BallotProps) {
                 {list.map((c) => {
                   const state = picks[c.id] ?? "";
                   return (
-                    <article key={c.id} className="cookie" data-state={state}>
+                    <article key={c.id} className={c.limited ? "cookie limited" : "cookie"} data-state={state}>
                       <Photo cookie={c} onOpen={() => setZoom(c)} />
                       <div className="label">
                         <h3>{c.name}</h3>
                         {c.description && <p className="desc">{c.description}</p>}
+                        {c.limited && (
+                          <p className="limited-note">
+                            <span aria-hidden="true">📦</span> Not shipped to everyone.
+                            {g === "newcomer" ? " Tap NA if you didn't get one." : " Only vote if you tried it."}
+                          </p>
+                        )}
                       </div>
                       <div className="choices">
                         <button
@@ -253,6 +261,19 @@ export function Ballot(props: BallotProps) {
                         >
                           {meta.bLabel}
                         </button>
+                        {g === "newcomer" && (
+                          <button
+                            type="button"
+                            className="ch na"
+                            aria-pressed={state === "na"}
+                            aria-label={`NA, didn't get one: ${c.name}`}
+                            title="Didn't get one"
+                            disabled={closed}
+                            onClick={() => toggle(c, "na")}
+                          >
+                            NA
+                          </button>
+                        )}
                       </div>
                     </article>
                   );

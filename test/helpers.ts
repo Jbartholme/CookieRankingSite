@@ -95,7 +95,8 @@ export function picksFor(
   for (const i of opts.bottom ?? [1, 2, 3, 4, 5].map((n) => classics.length - n)) picks[classics[i]!.id] = "bottom";
   newcomers.forEach((c, i) => {
     const n = opts.newcomers ?? "keep";
-    picks[c.id] = Array.isArray(n) ? n[i]! : n;
+    const v = Array.isArray(n) ? n[i] : n;
+    if (v) picks[c.id] = v; // a short array leaves the rest unrated
   });
   return picks;
 }

@@ -141,6 +141,10 @@ h1 {
 }
 button.photo { cursor: zoom-in; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Cut-out photos (WebP with the white/black background removed) sit right on the card. */
+.photo:has(img[src$=".webp"]) { background: transparent; }
+.photo img[src$=".webp"] { object-fit: contain; padding: 6%; box-sizing: border-box; filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.22)); }
+.vchip-photo img[src$=".webp"], .rest .photo img[src$=".webp"] { padding: 0; }
 .art {
   position: absolute;
   inset: 0;
@@ -153,6 +157,12 @@ button.photo { cursor: zoom-in; }
 .label { padding: 10px 12px 8px; flex: 1; }
 .label h3 { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .label .desc { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+/* Not shipped to every household (Ladylocks, Krumkake, Rosettes): a highlighted gold note. */
+.label .limited-note {
+  margin: 6px 0 0; padding: 4px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; line-height: 1.35;
+  color: var(--ink); background: color-mix(in srgb, var(--gold) 22%, transparent); border-left: 3px solid var(--gold);
+}
+.cookie.limited:not([data-state="top"]):not([data-state="keep"]):not([data-state="bottom"]):not([data-state="trash"]):not([data-state="na"]) { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
 .choices { display: flex; gap: 6px; padding: 0 10px 10px; }
 .ch {
   flex: 1;
@@ -169,6 +179,10 @@ button.photo { cursor: zoom-in; }
 .ch:disabled { cursor: default; opacity: 0.7; }
 .ch.a[aria-pressed="true"] { background: var(--yes); color: var(--yes-ink); border-color: var(--yes); }
 .ch.b[aria-pressed="true"] { background: var(--berry); color: var(--berry-ink); border-color: var(--berry); }
+.ch.na { flex: 0 0 auto; padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.ch.na[aria-pressed="true"] { background: var(--muted); color: var(--card); border-color: var(--muted); }
+.cookie[data-state="na"] { border-color: var(--muted); border-style: dashed; }
+.cookie[data-state="na"] .photo { opacity: 0.55; }
 
 .bar {
   position: fixed;
@@ -556,9 +570,12 @@ html.printing body { background: #fff; color: #000; }
 .vchip { display: grid; grid-template-rows: 48px auto auto; justify-items: center; gap: 4px; width: 92px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
 .vchip-photo { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 40%, var(--card), var(--line)); }
 .vchip-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vchip-photo:has(img[src$=".webp"]) { background: transparent; }
+.vchip-photo img[src$=".webp"] { object-fit: contain; }
 .vchip-name { font-size: 12px; line-height: 1.2; text-align: center; font-weight: 700; overflow-wrap: normal; word-break: normal; hyphens: auto; }
 .vchip-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .vchip-keep { border-color: var(--yes); }
+.vchip-na { border-style: dashed; opacity: 0.7; }
 .vchip-keep .vchip-tag { color: var(--yes); }
 .vchip-trash { border-color: var(--berry); }
 .vchip-trash .vchip-tag { color: var(--berry); }
@@ -620,6 +637,8 @@ html.printing body { background: #fff; color: #000; }
 .run-box { display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: 100%; }
 .run-canvas { display: block; height: min(calc(100dvh - 235px), 640px); max-width: calc(100vw - 16px); aspect-ratio: 2 / 3; image-rendering: pixelated; border: 4px solid #ffd34d; border-radius: 4px; background: #0b1030; touch-action: none; }
 .run-pad { display: flex; gap: 10px; }
+/* Phones and tablets play with finger swipes, and computers with the arrow keys and space bar, so the button pad is hidden. */
+.run-pad { display: none; }
 .run-pad button { width: 64px; height: 48px; font-size: 22px; border: 3px solid #ffd34d; background: #1d5a28; color: #fff; border-radius: 6px; cursor: pointer; }
 .run-pad button:active { background: #2f8a40; }
 .run-close { background: none; border: 0; color: #c9d6e6; text-decoration: underline; cursor: pointer; font: inherit; }
