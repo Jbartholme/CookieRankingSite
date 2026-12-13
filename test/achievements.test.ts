@@ -6,7 +6,7 @@ const NAMES = [
   ["Chocolate Orange", "newcomer"], ["Cornflake Clusters", "newcomer"], ["Cranberry Orange Shortbread", "newcomer"], ["Havreflarn", "newcomer"], ["London Fog", "newcomer"],
   ["Fudge", "classic"], ["Fudge Nut Cupcakes", "classic"], ["Gingerbread", "classic"], ["Grinch", "classic"], ["Hot Chocolate Pinwheels", "classic"],
   ["Krumkaka", "classic"], ["Lemon Tea Squares", "classic"], ["Macaroons", "classic"], ["Pecan Balls", "classic"], ["Rock-a-byes (Krokta)", "classic"],
-  ["Rosettes", "classic"], ["Sanbaskles", "classic"], ["Scotch Shortbread", "classic"], ["Sparkling Butter Toffee", "classic"], ["Spritz", "classic"],
+  ["Rosettes", "classic"], ["Sandbakkels", "classic"], ["Scotch Shortbread", "classic"], ["Sparkling Butter Toffee", "classic"], ["Spritz", "classic"],
   ["Sugar Cutouts", "classic"], ["Tassies", "classic"], ["Pinwheels", "classic"], ["Tea Cakes", "classic"],
 ] as const;
 const contest = {
@@ -52,11 +52,11 @@ describe("achievements", () => {
     expect(ids({ Fudge: "top", "Hot Chocolate Pinwheels": "top", "Fudge Nut Cupcakes": "top" })).toEqual(["cocoa"]);
     expect(ids({ "Fudge Nut Cupcakes": "top", Tassies: "top" })).toEqual(["nut"]);
     // Spritz is out of Butter Believer, so one Spritz pick unlocks at most Uff Da / Frankie.
-    expect(ids({ Spritz: "top", "Scotch Shortbread": "top", Sanbaskles: "top" })).not.toContain("butter");
-    expect(ids({ "Sparkling Butter Toffee": "top", "Scotch Shortbread": "top", Sanbaskles: "top" })).toContain("butter");
+    expect(ids({ Spritz: "top", "Scotch Shortbread": "top", Sandbakkels: "top" })).not.toContain("butter");
+    expect(ids({ "Sparkling Butter Toffee": "top", "Scotch Shortbread": "top", Sandbakkels: "top" })).toContain("butter");
   });
   it("Bottom side: Grinch cookie, chocolate and butter haters", () => {
-    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sanbaskles: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
+    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sandbakkels: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
   });
 });
 

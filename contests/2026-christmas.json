@@ -20,7 +20,7 @@
       "key": "orange-cranberry-shortbread",
       "grp": "newcomer",
       "name": "Cranberry Orange Shortbread",
-      "description": "Iced, with tart cranberries"
+      "description": "Iced with tart cranberries"
     },
     {
       "key": "fudge",
@@ -32,19 +32,19 @@
       "key": "fudge-nut-cupcakes",
       "grp": "classic",
       "name": "Fudge Nut Cupcakes",
-      "description": "Mini, fudgy and nutty"
+      "description": "Mini, fudgy & nutty"
     },
     {
       "key": "gingerbread",
       "grp": "classic",
       "name": "Gingerbread",
-      "description": "Spiced, with snowflake icing"
+      "description": "Spiced with royal icing"
     },
     {
       "key": "grinch-peppermint",
       "grp": "classic",
       "name": "Grinch",
-      "description": "Green, with cool peppermint"
+      "description": "Cool peppermint"
     },
     {
       "key": "havreflarn",
@@ -69,32 +69,32 @@
       "key": "ladylocks",
       "grp": "newcomer",
       "name": "Ladylocks",
-      "description": "Cream horn filling",
+      "description": "Filled cream horn",
       "limited": true
     },
     {
       "key": "lemon-tea-squares",
       "grp": "classic",
       "name": "Lemon Tea Squares",
-      "description": "Lemon sandwiched in buttery layers"
+      "description": "Lemon sandwiched in shortbread"
     },
     {
       "key": "london-fog",
       "grp": "newcomer",
       "name": "London Fog",
-      "description": "Earl Grey vanilla butter"
+      "description": "Earl Grey vanilla"
     },
     {
       "key": "macaroons",
       "grp": "classic",
       "name": "Macaroons",
-      "description": "Chewy coconut, golden edges"
+      "description": "Chewy coconut"
     },
     {
       "key": "oatmeal-scotchies",
       "grp": "classic",
       "name": "Oatmeal Scotchies",
-      "description": "Chewy oats, butterscotch chips"
+      "description": "Chewy oats & butterscotch chips"
     },
     {
       "key": "pecan-balls",
@@ -112,7 +112,7 @@
       "key": "rock-a-byes",
       "grp": "classic",
       "name": "Rock-a-byes (Krokta)",
-      "description": "Curved Swedish wafers, iced, sprinkled"
+      "description": "Curved Swedish cookies with icing & sprinkles"
     },
     {
       "key": "rosettes",
@@ -124,8 +124,8 @@
     {
       "key": "sandbaskles",
       "grp": "classic",
-      "name": "Sanbaskles",
-      "description": "Fluted Norwegian butter tarts"
+      "name": "Sandbakkels",
+      "description": "Fluted Norwegian almond tarts"
     },
     {
       "key": "scotch-shortbread",
@@ -149,19 +149,19 @@
       "key": "sugar-cutout-cookies",
       "grp": "classic",
       "name": "Sugar Cutouts",
-      "description": "Sparkly stars and trees"
+      "description": "Traditional frosted cookies"
     },
     {
       "key": "surprise-package-cherry",
       "grp": "classic",
       "name": "Surprise Package Cherry",
-      "description": "Has a chocolate cherry filling"
+      "description": "Chocolate cherry filling"
     },
     {
       "key": "surprise-package",
       "grp": "classic",
       "name": "Surprise Package Mint",
-      "description": "Has a chocolate mint filling"
+      "description": "Chocolate mint filling"
     },
     {
       "key": "tassie",

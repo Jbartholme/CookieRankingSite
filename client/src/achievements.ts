@@ -8,11 +8,11 @@ import type { ContestDto, MyBallotDto, VoterPicksDto } from "../../src/shared/ty
 // count) went the same way, and you rated at least 3.
 
 export const FRANKIE_FAVORITES = ["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"];
-const SCANDI = ["Havreflarn", "Krumkaka", "Rock-a-byes (Krokta)", "Rosettes", "Sanbaskles", "Spritz"];
+const SCANDI = ["Havreflarn", "Krumkaka", "Rock-a-byes (Krokta)", "Rosettes", "Sandbakkels", "Spritz"];
 const COCOA = ["Chocolate Orange", "Fudge", "Fudge Nut Cupcakes", "Hot Chocolate Pinwheels"];
 const NUTS = ["Fudge Nut Cupcakes", "Pecan Balls", "Tassies"];
 // Spritz left out on purpose, so one Spritz pick doesn't unlock three cards.
-const BUTTER = ["Sanbaskles", "Scotch Shortbread", "Sparkling Butter Toffee"];
+const BUTTER = ["Sandbakkels", "Scotch Shortbread", "Sparkling Butter Toffee"];
 const SWEATER = ["London Fog", "Lemon Tea Squares", "Scotch Shortbread"];
 const CITRUS = ["Chocolate Orange", "Cranberry Orange Shortbread", "Lemon Tea Squares"];
 
