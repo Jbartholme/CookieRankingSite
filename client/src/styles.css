@@ -684,3 +684,14 @@ html.printing body { background: #fff; color: #000; }
 /* In the narrow side panel the icons sit inline with the title instead of in their own column. */
 .device-panel .run-launch { display: block; }
 .device-panel .run-launch > span:first-child { margin-right: 6px; }
+
+/* ---- /achievements: who unlocked what ---- */
+.trophy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.trophy { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; align-self: start; margin: 0; padding: 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--gold); }
+.trophy.achievement-bottom { border-color: var(--berry); }
+.trophy h2 { margin: 2px 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 21px; }
+.trophy-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.trophy-names li { padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.trophy-secret { margin: 20px 0 0; color: var(--muted); font-weight: 600; }
+.votes-link a { color: inherit; }
+.votes-link a + a { margin-left: 14px; }

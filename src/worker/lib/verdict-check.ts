@@ -46,7 +46,7 @@ export function templateVerdict(listId: ListId, onList: string[]): string {
   const nice = listId.endsWith("_nice");
   if (!first) return "Santa found nobody to put here yet.";
   if (nice) return second ? `Ho ho ho! ${first} leads the Nice List, with ${second} close behind.` : `Ho ho ho! ${first} leads the Nice List.`;
-  return second ? `${first} tops the Naughty List, with ${second} not far off. Coal for both!` : `${first} tops the Naughty List. Coal it is!`;
+  return second ? `${first} tops the Naughty List, with ${second} not far off. The coal goes to ${first}!` : `${first} tops the Naughty List. Coal it is!`;
 }
 
 /** The cached line if it passes the check, otherwise the template. */

@@ -24,7 +24,7 @@ function loadSeen(): string[] {
   return [...new Set(seen)];
 }
 
-function Badge({ icon, size }: { icon: string; size: "card" | "chip" }) {
+export function Badge({ icon, size }: { icon: string; size: "card" | "chip" }) {
   if (icon === "dala") return <DalaHorse />;
   if (icon === "coal") return <Coal size={size === "card" ? 34 : 18} />;
   return <>{icon}</>;
@@ -243,7 +243,8 @@ function List<T extends Row>({
           <ol className="podium">
             {podium.map((r) => (
               <li key={r.id} className={`podium-card${r.rank === 1 ? " winner" : ""}`}>
-                {kind === "naughty" ? <Coal size={r.rank === 1 ? 44 : 34} /> : r.rank === 1 && <Crown />}
+                {/* Coal only for last place (Naughty #1, ties included); the holly crown for Nice #1. */}
+                {r.rank === 1 && (kind === "naughty" ? <Coal size={44} /> : <Crown />)}
                 <span className="medal" aria-label={`Rank ${r.rank}${r.tie ? ", tie" : ""}`}>
                   {r.rank}
                 </span>
@@ -411,9 +412,10 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             <p className="tally">
               <strong>{results.ballots}</strong> ballot{results.ballots === 1 ? "" : "s"} cast
               {!closed && <span className={`live-dot ${live}`}>{live === "live" ? "Live" : "Updating"}</span>}
-              <a className="votes-link" href="/votes">
-                See who voted for what &rarr;
-              </a>
+              <span className="votes-link">
+                <a href="/votes">Who voted for what &rarr;</a>
+                <a href="/achievements">Who unlocked what &rarr;</a>
+              </span>
             </p>
             {results.ballots > 0 && results.ballots < EARLY_RESULTS_UNDER && (
               <p className="notice">

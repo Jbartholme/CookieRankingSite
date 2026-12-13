@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardText, earnedBy } from "../client/src/achievements";
+import { cardText, earnedBy, earnedByRow } from "../client/src/achievements";
 import type { Choice, ContestDto } from "../src/shared/types";
 
 const NAMES = [
@@ -66,5 +66,20 @@ describe("achievement card text", () => {
     const dala = earnedBy(contest, b).find((a) => a.id === "dala")!;
     expect(cardText(dala, contest, b).message).toBe("Uff da, Mia! You picked Havreflarn, Krumkaka and Rosettes. That’s real Scandinavian taste.");
     expect(cardText(dala, contest, b).sign).toBe("Skål, the Vikings");
+  });
+});
+
+describe("achievements page", () => {
+  it("works out the same achievements from a /api/votes row (names only)", () => {
+    const c = (name: string) => ({ name, photoUrl: null });
+    const row = {
+      name: "Mia",
+      top: [c("Krumkaka"), c("Rosettes"), c("Spritz")],
+      bottom: [c("Grinch"), c("Fudge"), c("Hot Chocolate Pinwheels")],
+      newcomers: [{ ...c("Havreflarn"), choice: "keep" as const }, { ...c("London Fog"), choice: "na" as const }],
+    };
+    const picks = { Krumkaka: "top", Rosettes: "top", Spritz: "top", Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Havreflarn: "keep", "London Fog": "na" } as Record<string, Choice>;
+    expect(earnedByRow(row).map((a) => a.id)).toEqual(ids(picks));
+    expect(earnedByRow(row).map((a) => a.id)).toEqual(["dala", "frankie", "stink", "chocvillain"]);
   });
 });
