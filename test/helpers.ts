@@ -13,7 +13,7 @@ export const testEnv = env as unknown as Env;
 
 export async function resetDb() {
   await env.DB.batch(
-    ["vote", "voter", "result_snapshot", "verdict_cache", "rate_limit", "cookie", "contest"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
+    ["run_best", "run_session", "vote", "voter", "result_snapshot", "verdict_cache", "rate_limit", "cookie", "contest"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
 }
 
@@ -51,7 +51,7 @@ export class Browser {
     if (this.jar.size) h.set("Cookie", [...this.jar].map(([k, v]) => `${k}=${v}`).join("; "));
     const ctx = createExecutionContext();
     const res = await app.fetch(
-      new Request(`https://cookies.kyngrove.com${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }),
+      new Request(`https://thecookiething.com${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }),
       env,
       ctx,
     );
@@ -91,11 +91,12 @@ export function picksFor(
   const classics = cookies.filter((c) => c.grp === "classic");
   const newcomers = cookies.filter((c) => c.grp === "newcomer");
   const picks: Record<string, Choice> = {};
-  for (const i of opts.top ?? [0, 1, 2]) picks[classics[i]!.id] = "top";
-  for (const i of opts.bottom ?? [20, 21, 22]) picks[classics[i]!.id] = "bottom";
+  for (const i of opts.top ?? [0, 1, 2, 3, 4]) picks[classics[i]!.id] = "top";
+  for (const i of opts.bottom ?? [1, 2, 3, 4, 5].map((n) => classics.length - n)) picks[classics[i]!.id] = "bottom";
   newcomers.forEach((c, i) => {
     const n = opts.newcomers ?? "keep";
-    picks[c.id] = Array.isArray(n) ? n[i]! : n;
+    const v = Array.isArray(n) ? n[i] : n;
+    if (v) picks[c.id] = v; // a short array leaves the rest unrated
   });
   return picks;
 }

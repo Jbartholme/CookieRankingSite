@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
-import { Browser, CLOSES_AT, picksFor, resetDb, seed } from "./helpers";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { Browser, CLOSES_AT, OPEN_TIME, picksFor, resetDb, seed } from "./helpers";
+import { createApp } from "../src/worker/app";
 import { normalizeName, displayNameError } from "../src/shared/normalize";
 import { sha256Hex } from "../src/worker/lib/crypto";
 import { verifyTurnstile } from "../src/worker/lib/turnstile";
@@ -20,11 +22,12 @@ describe("GET /api/contest", () => {
     expect(contest.status).toBe("open");
     const classics = contest.cookies.filter((c: { grp: string }) => c.grp === "classic").map((c: { name: string }) => c.name);
     const newcomers = contest.cookies.filter((c: { grp: string }) => c.grp === "newcomer").map((c: { name: string }) => c.name);
-    expect(classics).toHaveLength(23);
-    expect(classics[0]).toBe("Andes Chip Chocolate");
+    expect(classics).toHaveLength(21);
+    expect(classics[0]).toBe("Fudge");
     expect(classics).toEqual([...classics].sort((a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" })));
-    expect(newcomers).toEqual(["Chocolate Orange", "London Fog", "Newcomer 1", "Newcomer 2"]);
-    expect(contest.cookies.findIndex((c: { grp: string }) => c.grp === "newcomer")).toBe(23);
+    expect(newcomers).toEqual(["Chocolate Orange", "Cornflake Clusters", "Cranberry Orange Shortbread", "Havreflarn", "Ladylocks", "London Fog"]);
+    expect(contest.cookies.findIndex((c: { grp: string }) => c.grp === "newcomer")).toBe(21);
+    expect(contest.cookies.find((c: { name: string }) => c.name === "Krumkaka").description).toBe("Thin, crisp Norwegian cones");
     expect(text.toLowerCase()).not.toContain("baker");
   });
 
@@ -33,7 +36,7 @@ describe("GET /api/contest", () => {
     const csp = res.headers.get("Content-Security-Policy")!;
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("https://challenges.cloudflare.com");
-    expect(csp).toContain("wss://cookies.kyngrove.com");
+    expect(csp).toContain("wss://thecookiething.com");
     expect(csp).not.toContain("cloudflareinsights");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
@@ -54,8 +57,8 @@ describe("choice rules", () => {
 
   it.each([
     ["only 2 top", { top: [0, 1] }],
-    ["4 top", { top: [0, 1, 2, 3] }],
-    ["only 2 bottom", { bottom: [20, 21] }],
+    ["6 top", { top: [0, 1, 2, 3, 4, 5] }],
+    ["only 2 bottom", { bottom: [18, 19] }],
   ])("rejects %s", async (_label, opts) => {
     const b = new Browser();
     const c = await b.contest();
@@ -64,10 +67,34 @@ describe("choice rules", () => {
     expect(r.body.error).toBe("bad_picks");
   });
 
+  it("needs every newcomer rated except the ones not shipped to everyone", async () => {
+    const c = await new Browser().contest();
+    const limited = c.cookies.filter((k) => k.grp === "newcomer" && k.limited);
+    expect(limited.map((k) => k.name)).toEqual(["Ladylocks"]);
+    expect(c.cookies.filter((k) => k.limited).map((k) => k.name).sort()).toEqual(["Krumkaka", "Ladylocks", "Rosettes"]);
+    const skipLady = picksFor(c.cookies);
+    delete skipLady[limited[0]!.id];
+    expect((await new Browser(undefined, "198.51.100.41").vote("Skips Ladylocks", skipLady)).status).toBe(200);
+    const required = c.cookies.find((k) => k.grp === "newcomer" && !k.limited)!;
+    const skipOther = picksFor(c.cookies);
+    delete skipOther[required.id];
+    const r = await new Browser(undefined, "198.51.100.42").vote("Skips Another", skipOther);
+    expect(r.status).toBe(400);
+    expect(r.body.error).toBe("bad_picks");
+  });
+
+  it("accepts anywhere from 3 to 5 on Top and on Bottom", async () => {
+    const c = await new Browser().contest();
+    const r1 = await new Browser(undefined, "198.51.100.31").vote("Three", picksFor(c.cookies, { top: [0, 1, 2], bottom: [17, 18, 19] }));
+    expect(r1.status).toBe(200);
+    const r2 = await new Browser(undefined, "198.51.100.32").vote("Four Five", picksFor(c.cookies, { top: [0, 1, 2, 3], bottom: [15, 16, 17, 18, 19] }));
+    expect(r2.status).toBe(200);
+  });
+
   it("rejects a cookie that is both top and bottom (it can only hold one choice, so the counts break)", async () => {
     const b = new Browser();
     const c = await b.contest();
-    const picks = picksFor(c.cookies, { top: [0, 1, 2], bottom: [2, 21, 22] });
+    const picks = picksFor(c.cookies, { top: [0, 1, 2], bottom: [2, 18, 19] });
     const r = await b.vote("Mia", picks);
     expect(r.status).toBe(400);
   });
@@ -78,6 +105,20 @@ describe("choice rules", () => {
     const picks = picksFor(c.cookies);
     delete picks[c.cookies.find((x) => x.grp === "newcomer")!.id];
     expect((await b.vote("Mia", picks)).body.error).toBe("bad_picks");
+  });
+
+  it("takes NA on a newcomer (didn't get one): counts as answered, not as a vote", async () => {
+    const b = new Browser();
+    const c = await b.contest();
+    const r = await b.vote("Mia", picksFor(c.cookies, { newcomers: "na" }));
+    expect(r.status).toBe(200);
+    const res = (await b.json<{ newcomers: { nice: unknown[]; naughty: unknown[] } }>("GET", "/api/results")).body;
+    expect([...res.newcomers.nice, ...res.newcomers.naughty]).toHaveLength(0);
+    const votes = (await b.json<{ newcomers: { choice: string | null }[] }[]>("GET", "/api/votes")).body;
+    expect(votes[0]!.newcomers.every((n) => n.choice === "na")).toBe(true);
+    const p = picksFor(c.cookies);
+    p[c.cookies[0]!.id] = "na";
+    expect((await new Browser(undefined, "198.51.100.51").vote("Classic NA", p)).status).toBe(400);
   });
 
   it("rejects keep/trash on a classic and top/bottom on a newcomer", async () => {
@@ -122,14 +163,64 @@ describe("names and the one-vote rule", () => {
     expect(displayNameError("Al")).toBeNull();
   });
 
-  it("gives a different device a 409 for a name that already voted, whatever the accents or case", async () => {
+  it("lets two different people with the same name vote from different devices", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    const first = await a.vote("Zoë Smith", picksFor(c.cookies));
+    expect(first.status).toBe(200);
+    const b = new Browser(undefined, "198.51.100.2");
+    const second = await b.vote("  zoe   SMITH ", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }));
+    expect(second.status).toBe(200);
+    expect(second.body.ballotId).not.toBe(first.body.ballotId);
+    const r = await b.json<{ ballots: number }>("GET", "/api/results");
+    expect(r.body.ballots).toBe(2);
+  });
+
+  it("lists who voted for what, by cookie name, for anyone", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    // Grandma didn't get Ladylocks (not shipped to everyone), so it's skipped and left off her row.
+    const picks = picksFor(c.cookies, { newcomers: ["keep", "trash", "keep", "trash", "keep", "keep"] });
+    const lady = c.cookies.find((k) => k.name === "Ladylocks")!;
+    delete picks[lady.id];
+    expect((await a.vote("Grandma", picks)).status).toBe(200);
+    type P = { name: string; photoUrl: string | null };
+    const r = await new Browser(undefined, "198.51.100.9").json<{ name: string; top: P[]; bottom: P[]; newcomers: (P & { choice: string | null })[] }[]>(
+      "GET",
+      "/api/votes",
+    );
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveLength(1);
+    const row = r.body[0]!;
+    expect(row.name).toBe("Grandma");
+    expect(row.top).toHaveLength(5);
+    expect(row.bottom).toHaveLength(5);
+    expect(row.newcomers.map((n) => n.choice)).toEqual(["keep", "trash", "keep", "trash", "keep"]);
+    expect(row.newcomers.map((n) => n.name)).toEqual(c.cookies.filter((k) => k.grp === "newcomer" && k.name !== "Ladylocks").map((k) => k.name));
+    const names = new Set(c.cookies.map((k) => k.name));
+    expect([...row.top, ...row.bottom, ...row.newcomers].every((n) => names.has(n.name))).toBe(true);
+  });
+
+  it("/reset forgets this device's ballots so it shows up as a new voter", async () => {
+    const a = new Browser();
+    const c = await a.contest();
+    expect((await a.vote("Grandpa", picksFor(c.cookies))).status).toBe(200);
+    expect((await a.json<unknown[]>("GET", "/api/ballot/mine")).body).toHaveLength(1);
+    const r = await a.req("GET", "/reset");
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe("/?fresh=1");
+    expect(r.headers.getSetCookie().filter((x) => /Max-Age=0/i.test(x))).toHaveLength(2);
+    expect((await a.json<unknown[]>("GET", "/api/ballot/mine")).body).toHaveLength(0);
+    expect((await a.json("GET", "/api/results")).status).toBe(403);
+  });
+
+  it("blocks one device from holding two ballots under the same name", async () => {
     const a = new Browser();
     const c = await a.contest();
     expect((await a.vote("Zoë Smith", picksFor(c.cookies))).status).toBe(200);
-    const b = new Browser(undefined, "198.51.100.2");
-    const r = await b.vote("  zoe   SMITH ", picksFor(c.cookies));
+    const r = await a.vote("  zoe   SMITH ", picksFor(c.cookies));
     expect(r.status).toBe(409);
-    expect(r.body.message).toBe("That name already voted. Add a last initial, or ask the host.");
+    expect(r.body.message).toBe("This device already has a ballot with that name. Tap Edit on the results page, or add a last initial.");
   });
 
   it("never stores a raw IP", async () => {
@@ -172,7 +263,7 @@ describe("closing time", () => {
     expect(r.status).toBe(410);
     expect(r.body.error).toBe("closed");
     // And an existing ballot can't be edited after close either.
-    const edit = await before.vote("Early", picksFor(c.cookies, { top: [3, 4, 5] }), { ballotId: (await before.json<{ ballotId: string }[]>("GET", "/api/ballot/mine")).body[0]!.ballotId });
+    const edit = await before.vote("Early", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }), { ballotId: (await before.json<{ ballotId: string }[]>("GET", "/api/ballot/mine")).body[0]!.ballotId });
     expect(edit.status).toBe(200);
     before.now = new Date("2026-12-27T08:00:01Z");
     const late = await before.vote("Early", picksFor(c.cookies), { ballotId: "x" });
@@ -206,12 +297,12 @@ describe("devices, updates and personal links", () => {
     const c = await a.contest();
     const created = await a.vote("Mia", picksFor(c.cookies));
     const id = created.body.ballotId!;
-    const upd = await a.vote("Mia", picksFor(c.cookies, { top: [5, 6, 7], newcomers: "trash" }), { ballotId: id });
+    const upd = await a.vote("Mia", picksFor(c.cookies, { top: [5, 6, 7, 8, 9], newcomers: "trash" }), { ballotId: id });
     expect(upd.status).toBe(200);
     expect(upd.body.recoveryToken).toBeUndefined();
     const mine = await a.json<{ ballotId: string; picks: Record<string, string> }[]>("GET", "/api/ballot/mine");
     expect(mine.body).toHaveLength(1);
-    expect(Object.values(mine.body[0]!.picks).filter((p) => p === "trash")).toHaveLength(4);
+    expect(Object.values(mine.body[0]!.picks).filter((p) => p === "trash")).toHaveLength(6);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM voter").first<{ n: number }>())!.n).toBe(1);
 
     const stranger = new Browser(undefined, "198.51.100.3");
@@ -297,15 +388,16 @@ describe("results gating", () => {
     const c = await b.contest();
     // One ballot gives each classic at most 1 mention, so the 3-mention rule keeps Classics lists empty,
     // but newcomers already have a majority.
-    await b.vote("Mia", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash"] }));
+    await b.vote("Mia", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash", "trash", "trash"] }));
     const res = await b.req("GET", "/api/results");
     const text = await res.text();
     const r = JSON.parse(text);
     expect(r.ballots).toBe(1);
-    expect(r.newcomers.nice.map((x: { name: string }) => x.name)).toEqual(["Chocolate Orange", "London Fog"]);
-    expect(r.newcomers.naughty).toHaveLength(2);
-    expect(r.classics.nice).toHaveLength(0);
-    expect(r.verdicts.classics_nice).toBe("Santa found nobody to put here yet.");
+    expect(r.newcomers.nice.map((x: { name: string }) => x.name)).toEqual(["Chocolate Orange", "Cornflake Clusters"]);
+    expect(r.newcomers.naughty).toHaveLength(4);
+    // One ballot already fills both Classics lists (5 Tops, 5 Bottoms).
+    expect(r.classics.nice).toHaveLength(5);
+    expect(r.classics.naughty).toHaveLength(5);
     expect(text).not.toContain("Mia");
     expect(text.toLowerCase()).not.toContain("baker");
   });
@@ -357,5 +449,16 @@ describe("media and misc", () => {
     const b = new Browser();
     const res = await b.req("POST", "/api/results/lookup", { name: "x" }, { Origin: "https://evil.example" });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("old addresses", () => {
+  it.each(["cookies.kyngrove.com", "www.thecookiething.com"])("%s sends people to thecookiething.com, same path", async (host) => {
+    const app = createApp({ now: () => OPEN_TIME, fetch });
+    const ctx = createExecutionContext();
+    const res = await app.fetch(new Request(`https://${host}/votes?x=1`), env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("https://thecookiething.com/votes?x=1");
   });
 });

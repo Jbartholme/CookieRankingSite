@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { MAX_BALLOTS_PER_DEVICE } from "../../shared/types";
 import { randomToken, sign, verify } from "./crypto";
 import type { AppEnv } from "../env";
@@ -50,4 +50,10 @@ export async function readViewSession(c: Ctx): Promise<ViewSession | null> {
 
 export async function writeViewSession(c: Ctx, s: ViewSession): Promise<void> {
   setCookie(c, VIEW_COOKIE, await sign(s, c.env.COOKIE_SECRET), opts(c));
+}
+
+/** Forget every ballot and view grant on this device (used by GET /reset). */
+export function clearSessions(c: Ctx): void {
+  const { secure } = opts(c);
+  for (const name of [BALLOT_COOKIE, VIEW_COOKIE]) deleteCookie(c, name, { path: "/", secure });
 }

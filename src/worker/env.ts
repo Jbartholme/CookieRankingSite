@@ -7,6 +7,8 @@ export interface Env {
   AI: Ai;
   TURNSTILE_SITE_KEY: string;
   PUBLIC_URL: string;
+  /** Old or alternate hosts that 301 to PUBLIC_URL (comma-separated). */
+  LEGACY_HOSTS?: string;
   VERDICT_MODEL: string;
   VERDICTS_ENABLED: string;
   WEB_ANALYTICS_BEACON: string;

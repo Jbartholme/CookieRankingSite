@@ -1,11 +1,26 @@
 // Types shared by the Worker and the React client. Totals only: no voter or baker names.
 
 export type Group = "classic" | "newcomer";
-export type Choice = "top" | "bottom" | "keep" | "trash";
+/** "na" = this newcomer never reached me (supply issues); it counts as answered but not as a vote. */
+export type Choice = "top" | "bottom" | "keep" | "trash" | "na";
+/** One row of the "who voted for what" page: a voter's name and what they picked (cookie names). */
+export interface PickedCookieDto {
+  name: string;
+  photoUrl: string | null;
+}
+export interface VoterPicksDto {
+  name: string;
+  top: PickedCookieDto[];
+  bottom: PickedCookieDto[];
+  /** Every newcomer, always in the same (A to Z) order, with this voter's Keep or Trash. */
+  newcomers: (PickedCookieDto & { choice: "keep" | "trash" | "na" | null })[];
+}
+
 export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";
 export const LIST_IDS: ListId[] = ["classics_nice", "classics_naughty", "newcomers_nice", "newcomers_naughty"];
 
-export const CLASSIC_PICKS = 3; // exactly 3 Top and 3 Bottom
+export const CLASSIC_MIN = 3; // Top and Bottom each take 3 to 5 classics
+export const CLASSIC_PICKS = 5; // the most on Top (and on Bottom)
 export const MAX_BALLOTS_PER_DEVICE = 10;
 export const EARLY_RESULTS_UNDER = 10;
 
@@ -13,7 +28,10 @@ export interface CookieDto {
   id: string;
   grp: Group;
   name: string;
+  description: string;
   photoUrl: string | null;
+  /** Not shipped to everyone: the ballot shows a note, and a limited newcomer is optional to rate. */
+  limited: boolean;
 }
 
 export interface ContestDto {
@@ -65,4 +83,32 @@ export interface MyBallotDto {
   ballotId: string;
   name: string;
   picks: Record<string, Choice>;
+}
+
+// ---- Reindeer Run (mini game) ----
+export type RunModeName = "beginner" | "normal";
+export interface RunBoardRow {
+  name: string;
+  value: number;
+  /** True when this ballot is on the device asking. */
+  mine: boolean;
+}
+/** One mode's two boards. */
+export interface RunModeBoard {
+  cookies: RunBoardRow[];
+  meters: RunBoardRow[];
+  players: number;
+}
+export type RunBoardDto = Record<RunModeName, RunModeBoard>;
+export interface RunFinishDto {
+  ok: true;
+  mode: RunModeName;
+  bestCookies: number;
+  bestMeters: number;
+  newCookiesBest: boolean;
+  newMetersBest: boolean;
+  /** 1 = first place on that board. */
+  rankCookies: number;
+  rankMeters: number;
+  players: number;
 }
