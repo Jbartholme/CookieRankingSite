@@ -25,7 +25,7 @@ describe("GET /api/contest", () => {
     expect(classics).toEqual([...classics].sort((a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" })));
     expect(newcomers).toEqual(["Chocolate Orange", "Cornflake Clusters", "Cranberry Orange Shortbread", "Havreflarn", "Ladylocks", "London Fog"]);
     expect(contest.cookies.findIndex((c: { grp: string }) => c.grp === "newcomer")).toBe(21);
-    expect(contest.cookies.find((c: { name: string }) => c.name === "Krumkake").description).toBe("Thin, crisp Norwegian cones");
+    expect(contest.cookies.find((c: { name: string }) => c.name === "Krumkaka").description).toBe("Thin, crisp Norwegian cones");
     expect(text.toLowerCase()).not.toContain("baker");
   });
 
@@ -69,7 +69,7 @@ describe("choice rules", () => {
     const c = await new Browser().contest();
     const limited = c.cookies.filter((k) => k.grp === "newcomer" && k.limited);
     expect(limited.map((k) => k.name)).toEqual(["Ladylocks"]);
-    expect(c.cookies.filter((k) => k.limited).map((k) => k.name).sort()).toEqual(["Krumkake", "Ladylocks", "Rosettes"]);
+    expect(c.cookies.filter((k) => k.limited).map((k) => k.name).sort()).toEqual(["Krumkaka", "Ladylocks", "Rosettes"]);
     const skipLady = picksFor(c.cookies);
     delete skipLady[limited[0]!.id];
     expect((await new Browser(undefined, "198.51.100.41").vote("Skips Ladylocks", skipLady)).status).toBe(200);
@@ -103,6 +103,20 @@ describe("choice rules", () => {
     const picks = picksFor(c.cookies);
     delete picks[c.cookies.find((x) => x.grp === "newcomer")!.id];
     expect((await b.vote("Mia", picks)).body.error).toBe("bad_picks");
+  });
+
+  it("takes NA on a newcomer (didn't get one): counts as answered, not as a vote", async () => {
+    const b = new Browser();
+    const c = await b.contest();
+    const r = await b.vote("Mia", picksFor(c.cookies, { newcomers: "na" }));
+    expect(r.status).toBe(200);
+    const res = (await b.json<{ newcomers: { nice: unknown[]; naughty: unknown[] } }>("GET", "/api/results")).body;
+    expect([...res.newcomers.nice, ...res.newcomers.naughty]).toHaveLength(0);
+    const votes = (await b.json<{ newcomers: { choice: string | null }[] }[]>("GET", "/api/votes")).body;
+    expect(votes[0]!.newcomers.every((n) => n.choice === "na")).toBe(true);
+    const p = picksFor(c.cookies);
+    p[c.cookies[0]!.id] = "na";
+    expect((await new Browser(undefined, "198.51.100.51").vote("Classic NA", p)).status).toBe(400);
   });
 
   it("rejects keep/trash on a classic and top/bottom on a newcomer", async () => {

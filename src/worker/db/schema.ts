@@ -76,7 +76,7 @@ export const vote = sqliteTable(
     cookieId: text("cookie_id")
       .notNull()
       .references(() => cookie.id, { onDelete: "cascade" }),
-    choice: text("choice", { enum: ["top", "bottom", "keep", "trash"] }).notNull(),
+    choice: text("choice", { enum: ["top", "bottom", "keep", "trash", "na"] }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.voterId, t.cookieId] }), index("vote_cookie_idx").on(t.cookieId)],
 );

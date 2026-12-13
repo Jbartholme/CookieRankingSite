@@ -1,7 +1,8 @@
 // Types shared by the Worker and the React client. Totals only: no voter or baker names.
 
 export type Group = "classic" | "newcomer";
-export type Choice = "top" | "bottom" | "keep" | "trash";
+/** "na" = this newcomer never reached me (supply issues); it counts as answered but not as a vote. */
+export type Choice = "top" | "bottom" | "keep" | "trash" | "na";
 /** One row of the "who voted for what" page: a voter's name and what they picked (cookie names). */
 export interface PickedCookieDto {
   name: string;
@@ -12,7 +13,7 @@ export interface VoterPicksDto {
   top: PickedCookieDto[];
   bottom: PickedCookieDto[];
   /** Every newcomer, always in the same (A to Z) order, with this voter's Keep or Trash. */
-  newcomers: (PickedCookieDto & { choice: "keep" | "trash" | null })[];
+  newcomers: (PickedCookieDto & { choice: "keep" | "trash" | "na" | null })[];
 }
 
 export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";

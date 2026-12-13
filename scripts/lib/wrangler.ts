@@ -33,7 +33,7 @@ export function parseArgs(argv: string[]) {
     if (a.startsWith("--")) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run", "preview", "keep-bg"].includes(key)) {
+      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run", "preview", "keep-bg", "list"].includes(key)) {
         flags.set(key, next);
         i++;
       } else flags.set(key, true);
@@ -66,6 +66,10 @@ export function d1Exec(t: Target, statements: string[]): void {
 
 export function r2Put(t: Target, key: string, file: string, contentType: string): void {
   wrangler(["r2", "object", "put", `${BUCKET}/${key}`, "--file", file, "--content-type", contentType, where(t)]);
+}
+
+export function r2Delete(t: Target, key: string): void {
+  wrangler(["r2", "object", "delete", `${BUCKET}/${key}`, where(t)]);
 }
 
 export const label = (t: Target) => (t.remote ? "REMOTE (live site)" : "local (wrangler dev)");

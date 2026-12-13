@@ -25,7 +25,7 @@ export function useWide(): boolean {
 
 const GROUPS = {
   classic: { title: "Classics", rule: `Tap Top on ${CLASSIC_MIN} to ${CLASSIC_PICKS} and Bottom on ${CLASSIC_MIN} to ${CLASSIC_PICKS}`, a: "top", b: "bottom", aLabel: "Top", bLabel: "Bottom" },
-  newcomer: { title: "Newcomers", rule: "Keep or Trash each one", a: "keep", b: "trash", aLabel: "Keep", bLabel: "Trash" },
+  newcomer: { title: "Newcomers", rule: "Keep, Trash or NA each one", a: "keep", b: "trash", aLabel: "Keep", bLabel: "Trash" },
 } as const;
 
 export interface BallotProps {
@@ -198,7 +198,7 @@ export function Ballot(props: BallotProps) {
           <DalaPeek from="top" delay={2} />
           <li><b>1</b><span>Browse the plate. Tap a photo to see it bigger.</span></li>
           <li><b>2</b><span>Classics: tap Top on {CLASSIC_MIN} to {CLASSIC_PICKS} favorites and Bottom on {CLASSIC_MIN} to {CLASSIC_PICKS} least favorites.</span></li>
-          <li><b>3</b><span>Newcomers: tap Keep or Trash on each one.</span></li>
+          <li><b>3</b><span>Newcomers: tap Keep or Trash on each one, or NA if you didn't get it.</span></li>
           <li><b>4</b><span>Type your name and tap Send.</span></li>
         </ol>
 
@@ -236,7 +236,7 @@ export function Ballot(props: BallotProps) {
                         {c.limited && (
                           <p className="limited-note">
                             <span aria-hidden="true">📦</span> Not shipped to everyone.
-                            {g === "newcomer" ? " Skip it if you didn't get one." : " Only vote if you tried it."}
+                            {g === "newcomer" ? " Tap NA if you didn't get one." : " Only vote if you tried it."}
                           </p>
                         )}
                       </div>
@@ -261,6 +261,19 @@ export function Ballot(props: BallotProps) {
                         >
                           {meta.bLabel}
                         </button>
+                        {g === "newcomer" && (
+                          <button
+                            type="button"
+                            className="ch na"
+                            aria-pressed={state === "na"}
+                            aria-label={`NA, didn't get one: ${c.name}`}
+                            title="Didn't get one"
+                            disabled={closed}
+                            onClick={() => toggle(c, "na")}
+                          >
+                            NA
+                          </button>
+                        )}
                       </div>
                     </article>
                   );

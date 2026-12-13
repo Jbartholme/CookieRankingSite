@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BAKERS, TASTERS } from "../credits";
+import { CREDITS } from "../credits";
 import { Dialog } from "./Dialog";
 import { sprinkleBurst } from "../sprinkles";
 
@@ -40,10 +40,12 @@ export function SecretCredits() {
         <Dialog title="You found the secret credits!" onClose={() => setOpen(false)}>
           <div className="credits">
             <p className="credits-kicker">Starring</p>
-            <h3>The Bakers</h3>
-            <ul>{BAKERS.map((n) => <li key={n}>{n}</li>)}</ul>
-            <h3>The Cookie Tasters</h3>
-            <ul>{TASTERS.map((n) => <li key={n}>{n}</li>)}</ul>
+            {CREDITS.map((s) => (
+              <section key={s.title}>
+                <h3>{s.title}</h3>
+                <ul>{s.names.map((n) => <li key={n}>{n}</li>)}</ul>
+              </section>
+            ))}
             <p className="credits-end">No cookies were harmed in the making of this vote. (Okay, a lot were eaten.)</p>
           </div>
         </Dialog>

@@ -8,10 +8,10 @@ import type { ContestDto, MyBallotDto } from "../../src/shared/types";
 // and couldn't be earned without them, so a Keep of those counts there.
 
 export const FRANKIE_FAVORITES = ["Spritz", "Rock-a-byes (Krokta)", "Sugar Cutouts", "Scotch Shortbread", "Cornflake Clusters"];
-const SCANDI = ["Havreflarn", "Krumkake", "Rock-a-byes (Krokta)", "Rosettes", "Sandbakkels", "Spritz"];
+const SCANDI = ["Havreflarn", "Krumkaka", "Rock-a-byes (Krokta)", "Rosettes", "Sanbaskles", "Spritz"];
 const COCOA = ["Chocolate Orange", "Fudge", "Fudge Nut Cupcakes", "Hot Chocolate Pinwheels"];
 const NUTS = ["Fudge Nut Cupcakes", "Pecan Balls", "Tassies"];
-const BUTTER = ["Sandbakkels", "Scotch Shortbread", "Spritz", "Sparkling Butter Toffee"];
+const BUTTER = ["Sanbaskles", "Scotch Shortbread", "Spritz", "Sparkling Butter Toffee"];
 const SWEATER = ["London Fog", "Lemon Tea Squares", "Scotch Shortbread"];
 const CITRUS = ["Chocolate Orange", "Cranberry Orange Shortbread", "Lemon Tea Squares"];
 

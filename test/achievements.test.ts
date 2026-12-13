@@ -5,8 +5,8 @@ import type { Choice, ContestDto } from "../src/shared/types";
 const NAMES = [
   ["Chocolate Orange", "newcomer"], ["Cornflake Clusters", "newcomer"], ["Cranberry Orange Shortbread", "newcomer"], ["Havreflarn", "newcomer"], ["London Fog", "newcomer"],
   ["Fudge", "classic"], ["Fudge Nut Cupcakes", "classic"], ["Gingerbread", "classic"], ["Grinch", "classic"], ["Hot Chocolate Pinwheels", "classic"],
-  ["Krumkake", "classic"], ["Lemon Tea Squares", "classic"], ["Macaroons", "classic"], ["Pecan Balls", "classic"], ["Rock-a-byes (Krokta)", "classic"],
-  ["Rosettes", "classic"], ["Sandbakkels", "classic"], ["Scotch Shortbread", "classic"], ["Sparkling Butter Toffee", "classic"], ["Spritz", "classic"],
+  ["Krumkaka", "classic"], ["Lemon Tea Squares", "classic"], ["Macaroons", "classic"], ["Pecan Balls", "classic"], ["Rock-a-byes (Krokta)", "classic"],
+  ["Rosettes", "classic"], ["Sanbaskles", "classic"], ["Scotch Shortbread", "classic"], ["Sparkling Butter Toffee", "classic"], ["Spritz", "classic"],
   ["Sugar Cutouts", "classic"], ["Tassies", "classic"], ["Pinwheels", "classic"], ["Tea Cakes", "classic"],
 ] as const;
 const contest = {
@@ -30,21 +30,24 @@ describe("achievements", () => {
     expect(ids({ ...rate(NEW), Ladylocks: "keep" })).toContain("early");
     expect(ids({ ...rate(NEW), Ladylocks: "trash" })).toContain("early");
     expect(ids({ ...rate([]), Ladylocks: "keep" })).toContain("fear");
+    // NA (didn't get one) is neither a Keep nor a Trash.
+    expect(ids({ ...rate(NEW), "London Fog": "na" })).not.toContain("early");
+    expect(ids({ ...rate([]), "London Fog": "na" })).not.toContain("fear");
   });
   it("cookie lists count classics on Top/Bottom only", () => {
-    expect(ids({ Krumkake: "top", Rosettes: "top", Spritz: "top", Sandbakkels: "top", "Scotch Shortbread": "top" })).toEqual(expect.arrayContaining(["dala", "frankie", "butter"]));
-    expect(ids({ Krumkake: "top", Rosettes: "top", Havreflarn: "keep" })).not.toContain("dala");
+    expect(ids({ Krumkaka: "top", Rosettes: "top", Spritz: "top", Sanbaskles: "top", "Scotch Shortbread": "top" })).toEqual(expect.arrayContaining(["dala", "frankie", "butter"]));
+    expect(ids({ Krumkaka: "top", Rosettes: "top", Havreflarn: "keep" })).not.toContain("dala");
     expect(ids({ "Cornflake Clusters": "keep" })).not.toContain("frankie");
     expect(ids({ "Cornflake Clusters": "trash" })).not.toContain("heart");
     expect(ids({ Spritz: "bottom" })).toContain("heart");
-    expect(ids({ Krumkake: "bottom", Rosettes: "bottom" })).toContain("deported");
+    expect(ids({ Krumkaka: "bottom", Rosettes: "bottom" })).toContain("deported");
   });
   it("Sweater Weather and Citrus Snob count a Keep of the newcomers they name", () => {
     expect(ids({ "London Fog": "keep", "Lemon Tea Squares": "top", "Scotch Shortbread": "top" })).toContain("sweater");
     expect(ids({ "Chocolate Orange": "keep", "Lemon Tea Squares": "top" })).toContain("citrus");
   });
   it("Bottom side: Grinch cookie, chocolate and butter haters", () => {
-    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sandbakkels: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
+    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sanbaskles: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
   });
   it("needs the counts", () => {
     expect(ids({ Fudge: "top", "Hot Chocolate Pinwheels": "top", "Pecan Balls": "top" })).toEqual([]);

@@ -1,5 +1,7 @@
-// npm run photo -- [--remote] --contest 2026-christmas --cookie "Krumkake" ./krumkake.jpg
+// npm run photo -- [--remote] --contest 2026-christmas --cookie "Krumkaka" ./krumkaka.jpg
 // npm run photo -- [--remote] --contest 2026-christmas --dir ./photos
+// npm run photo -- [--remote] --contest 2026-christmas --list                     (which cookies have a photo)
+// npm run photo -- [--remote] --contest 2026-christmas --clear "Sugar Cutouts"     (takes a photo off; repeat names after it)
 // npm run photo -- --preview --dir ./photos        (writes the cut-out versions to ./photos/preview, uploads nothing)
 //
 // Resizes (max 900 px on the long side, auto-rotated, metadata stripped) and cuts a plain white or
@@ -16,7 +18,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { cutOutBackground } from "./lib/cutout";
 import { sqlStr } from "./lib/seed-plan";
-import { d1Exec, d1Query, label, parseArgs, r2Put, type Target } from "./lib/wrangler";
+import { d1Exec, d1Query, label, parseArgs, r2Delete, r2Put, type Target } from "./lib/wrangler";
 
 const { flags, positional, target } = parseArgs(process.argv.slice(2));
 const slug = flags.get("contest");
@@ -37,6 +39,7 @@ if (typeof slug !== "string" && !preview) usage();
 
 function usage(): never {
   console.error('Usage: npm run photo -- [--remote] --contest <slug> (--cookie "<name or key>" <file> | --dir <folder>) [--keep-bg] [--white 232] [--black 40]');
+  console.error('       npm run photo -- [--remote] --contest <slug> --list | --clear "<name or key>" ["<name>" …]');
   console.error("       npm run photo -- --preview --dir <folder>   (saves cut-outs to <folder>/preview, uploads nothing)");
   process.exit(1);
 }
@@ -45,6 +48,7 @@ interface CookieRow {
   id: string;
   key: string;
   name: string;
+  photo_key: string | null;
 }
 const IMAGE = /\.(jpe?g|png|webp|heic|heif|avif|tiff?)$/i;
 
@@ -89,7 +93,7 @@ if (preview) {
 
 const cookies = d1Query<CookieRow>(
   target,
-  `SELECT c.id AS id, c.key AS key, c.name AS name FROM cookie AS c JOIN contest AS ct ON ct.id = c.contest_id WHERE ct.slug = ${sqlStr(slug as string)};`,
+  `SELECT c.id AS id, c.key AS key, c.name AS name, c.photo_key AS photo_key FROM cookie AS c JOIN contest AS ct ON ct.id = c.contest_id WHERE ct.slug = ${sqlStr(slug as string)};`,
 );
 if (!cookies.length) {
   console.error(`No cookies found for contest "${slug}" in ${label(target)}. Did you run the seed?`);
@@ -111,6 +115,36 @@ async function upload(t: Target, cookie: CookieRow, file: string) {
   r2Put(t, key, tmp, photo.type);
   d1Exec(t, [`UPDATE cookie SET photo_key = ${sqlStr(key)} WHERE id = ${sqlStr(cookie.id)};`]);
   console.log(`  ${cookie.name}: ${path.basename(file)} -> ${key} (${Math.round(photo.data.length / 1024)} KB, ${photo.note})`);
+}
+
+if (flags.has("list")) {
+  console.log(`Photos in ${label(target)}:`);
+  for (const c of [...cookies].sort((a, b) => a.name.localeCompare(b.name))) console.log(`  ${c.photo_key ? "✓" : "·"} ${c.name}${c.photo_key ? `  (${c.photo_key})` : "  (no photo)"}`);
+  process.exit(0);
+}
+
+if (flags.has("clear")) {
+  const first = flags.get("clear");
+  const names = [...(typeof first === "string" ? [first] : []), ...positional];
+  if (!names.length) usage();
+  const unknown = names.filter((n) => !findCookie(n));
+  if (unknown.length) {
+    console.error(`No cookie called ${unknown.map((n) => `"${n}"`).join(", ")}. Cookies are:\n` + cookies.map((c) => `  - ${c.name}  (key: ${c.key})`).join("\n"));
+    process.exit(1);
+  }
+  for (const n of names) {
+    const c = findCookie(n)!;
+    if (!c.photo_key) {
+      console.log(`  ${c.name}: has no photo, nothing to do`);
+      continue;
+    }
+    d1Exec(target, [`UPDATE cookie SET photo_key = NULL WHERE id = ${sqlStr(c.id)};`]);
+    // Delete the file too, unless another cookie still points at the same one.
+    if (!cookies.some((o) => o.id !== c.id && o.photo_key === c.photo_key)) r2Delete(target, c.photo_key);
+    console.log(`  ${c.name}: photo removed (${c.photo_key})`);
+  }
+  console.log("Done. The card shows \"Photo coming\" until you upload a new one.");
+  process.exit(0);
 }
 
 console.log(`Uploading photos to ${label(target)}…`);
