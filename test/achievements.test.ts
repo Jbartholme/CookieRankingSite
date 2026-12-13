@@ -9,7 +9,9 @@ const NAMES = [
   ["Rosettes", "classic"], ["Sandbakkels", "classic"], ["Scotch Shortbread", "classic"], ["Sparkling Butter Toffee", "classic"], ["Spritz", "classic"],
   ["Sugar Cutouts", "classic"], ["Tassies", "classic"], ["Pinwheels", "classic"], ["Tea Cakes", "classic"],
 ] as const;
-const contest = { cookies: NAMES.map(([name, grp]) => ({ id: name, name, grp })) } as unknown as ContestDto;
+const contest = {
+  cookies: [...NAMES.map(([name, grp]) => ({ id: name, name, grp, limited: false })), { id: "Ladylocks", name: "Ladylocks", grp: "newcomer", limited: true }],
+} as unknown as ContestDto;
 const NEW = NAMES.filter(([, g]) => g === "newcomer").map(([n]) => n);
 const ids = (picks: Record<string, Choice>) => earnedBy(contest, { ballotId: "b", name: "Test", picks }).map((a) => a.id);
 // A full, ordinary ballot: newcomers split 3 keep / 2 trash.
@@ -24,6 +26,10 @@ describe("achievements", () => {
     expect(ids(rate(NEW.slice(0, 4)))).not.toContain("early");
     expect(ids(rate([]))).toContain("fear");
     expect(ids(rate(["London Fog"]))).not.toContain("fear");
+    // Ladylocks wasn't shipped to everyone: skipping or rating it never changes these two.
+    expect(ids({ ...rate(NEW), Ladylocks: "keep" })).toContain("early");
+    expect(ids({ ...rate(NEW), Ladylocks: "trash" })).toContain("early");
+    expect(ids({ ...rate([]), Ladylocks: "keep" })).toContain("fear");
   });
   it("cookie lists count classics on Top/Bottom only", () => {
     expect(ids({ Krumkake: "top", Rosettes: "top", Spritz: "top", Sandbakkels: "top", "Scotch Shortbread": "top" })).toEqual(expect.arrayContaining(["dala", "frankie", "butter"]));

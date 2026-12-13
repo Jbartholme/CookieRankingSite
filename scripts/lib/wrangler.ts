@@ -33,7 +33,7 @@ export function parseArgs(argv: string[]) {
     if (a.startsWith("--")) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run"].includes(key)) {
+      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run", "preview", "keep-bg"].includes(key)) {
         flags.set(key, next);
         i++;
       } else flags.set(key, true);

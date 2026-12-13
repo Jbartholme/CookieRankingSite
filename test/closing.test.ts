@@ -64,7 +64,7 @@ describe("closing job", () => {
     ).first("n");
     expect(leftovers).toBe(0);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM verdict_cache").first("n")).toBe(0);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM vote").first("n")).toBe(4 * 15); // 10 classic picks + 5 newcomers each
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM vote").first("n")).toBe(4 * 16); // 10 classic picks + 6 newcomers each
 
     const contest = (await getCurrentContest(getDb(env.DB)))!;
     expect(contest.purgedAt).not.toBeNull();

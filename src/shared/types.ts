@@ -29,6 +29,8 @@ export interface CookieDto {
   name: string;
   description: string;
   photoUrl: string | null;
+  /** Not shipped to everyone: the ballot shows a note, and a limited newcomer is optional to rate. */
+  limited: boolean;
 }
 
 export interface ContestDto {

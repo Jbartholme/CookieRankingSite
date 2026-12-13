@@ -152,6 +152,7 @@ export const ACHIEVEMENTS: Achievement[] = [
 /** The achievements one ballot earned, in list order (Top ones first). */
 export function earnedBy(contest: ContestDto, b: MyBallotDto): Achievement[] {
   const byId = new Map(contest.cookies.map((k) => [k.id, k.name]));
+  const optional = new Set(contest.cookies.filter((k) => k.grp === "newcomer" && k.limited).map((k) => k.id));
   const top = new Set<string>();
   const bottom = new Set<string>();
   const keptNames = new Set<string>();
@@ -162,12 +163,12 @@ export function earnedBy(contest: ContestDto, b: MyBallotDto): Achievement[] {
     if (!name) continue;
     if (ch === "top") top.add(name);
     if (ch === "bottom") bottom.add(name);
-    if (ch === "keep") {
-      kept++;
-      keptNames.add(name);
-    }
+    if (ch === "keep") keptNames.add(name);
+    // Early Adopter / Fear of Change count only the newcomers everyone could taste.
+    if (optional.has(id)) continue;
+    if (ch === "keep") kept++;
     if (ch === "trash") trashed++;
   }
-  const newcomers = contest.cookies.filter((k) => k.grp === "newcomer").length;
+  const newcomers = contest.cookies.filter((k) => k.grp === "newcomer" && !k.limited).length;
   return ACHIEVEMENTS.filter((a) => a.test({ top, bottom, keptNames, kept, trashed, newcomers }));
 }

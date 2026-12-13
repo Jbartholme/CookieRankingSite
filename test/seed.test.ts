@@ -8,7 +8,7 @@ beforeEach(resetDb);
 describe("seed script", () => {
   it("re-seeding twice changes nothing", async () => {
     const first = await seed();
-    expect(first.changes.length).toBe(26); // contest + 25 cookies
+    expect(first.changes.length).toBe(28); // contest + 27 cookies
     const again = await seed();
     expect(again.statements).toEqual([]);
     expect(again.changes).toEqual([]);

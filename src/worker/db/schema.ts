@@ -40,6 +40,8 @@ export const cookie = sqliteTable(
     photoKey: text("photo_key"),
     // One short line shown under the name on the ballot. Comes from the seed file.
     description: text("description").notNull().default(""),
+    // Not shipped to every household: shown with a note, and (for newcomers) optional to rate.
+    limited: integer("limited", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("cookie_contest_key_uq").on(t.contestId, t.key), uniqueIndex("cookie_contest_name_uq").on(t.contestId, t.name)],
 );

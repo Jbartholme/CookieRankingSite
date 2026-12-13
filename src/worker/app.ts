@@ -55,12 +55,13 @@ async function readJson<T>(c: Ctx, s: z.ZodType<T>): Promise<T | null> {
 /**
  * Picks must follow the contest rules exactly:
  * - Classics: 3 to 5 Top and 3 to 5 Bottom (a cookie is one or the other, never both); others have no row.
- * - Newcomers: every newcomer gets exactly one Keep or Trash.
+ * - Newcomers: every newcomer gets exactly one Keep or Trash, except "limited" ones (not shipped
+ *   to every household), which may be left unrated.
  * - Every cookie id must belong to this contest.
  */
 export function validatePicks(
   picks: Record<string, Choice>,
-  cookies: { id: string; grp: "classic" | "newcomer" }[],
+  cookies: { id: string; grp: "classic" | "newcomer"; limited?: boolean }[],
 ): string | null {
   const byId = new Map(cookies.map((c) => [c.id, c.grp]));
   let top = 0;
@@ -78,7 +79,7 @@ export function validatePicks(
   }
   if (top < CLASSIC_MIN || top > CLASSIC_PICKS || bottom < CLASSIC_MIN || bottom > CLASSIC_PICKS)
     return `Pick ${CLASSIC_MIN} to ${CLASSIC_PICKS} Top and ${CLASSIC_MIN} to ${CLASSIC_PICKS} Bottom classics.`;
-  const missing = cookies.filter((c) => c.grp === "newcomer" && !picks[c.id]);
+  const missing = cookies.filter((c) => c.grp === "newcomer" && !c.limited && !picks[c.id]);
   if (missing.length) return "Please rate every newcomer with Keep or Trash.";
   return null;
 }
@@ -335,10 +336,14 @@ export function createApp(deps: Deps) {
             .map((x) => byId.get(x.cookieId) ?? { name: "?", photoUrl: null })
             .sort((a, b) => a.name.localeCompare(b.name));
         const choiceOf = new Map(mine.map((x) => [x.cookieId, x.choice]));
-        const newcomers = newcomerList.map((k) => {
-          const ch = choiceOf.get(k.id);
-          return { name: k.name, photoUrl: k.photoUrl, choice: ch === "keep" || ch === "trash" ? ch : null };
-        });
+        const newcomers = newcomerList
+          .map((k) => {
+            const ch = choiceOf.get(k.id);
+            return { name: k.name, photoUrl: k.photoUrl, limited: k.limited, choice: ch === "keep" || ch === "trash" ? ch : null };
+          })
+          // A skipped "not shipped to everyone" newcomer isn't worth a blank chip.
+          .filter((k) => k.choice || !k.limited)
+          .map(({ limited: _limited, ...k }) => k);
         return { name: v.name ?? "(removed)", top: pick("top"), bottom: pick("bottom"), newcomers };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -502,7 +507,7 @@ export function createApp(deps: Deps) {
   // ---- Media from R2. Keys contain a content hash, so they can be cached forever. ----
   const media = (prefix: string) => async (c: Ctx) => {
     const key = c.req.path.slice(prefix.length);
-    if (!/^[a-z0-9-]+\/[a-z0-9-]+\.(jpg|mp3)$/i.test(key)) return c.text("Not found", 404);
+    if (!/^[a-z0-9-]+\/[a-z0-9-]+\.(jpg|webp|mp3)$/i.test(key)) return c.text("Not found", 404);
     const obj = await c.env.MEDIA.get(key);
     if (!obj) return c.text("Not found", 404);
     const headers = new Headers();

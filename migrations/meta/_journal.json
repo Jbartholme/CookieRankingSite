@@ -36,6 +36,13 @@
       "when": 1797116876412,
       "tag": "0004_run_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797200000000,
+      "tag": "0005_cookie_limited",
+      "breakpoints": true
     }
   ]
 }
