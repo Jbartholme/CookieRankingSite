@@ -125,7 +125,7 @@ async function main() {
 
   step(4, "Turnstile (bot check)");
   if (readConfig().includes(TEST_SITE_KEY)) {
-    console.log("In the Cloudflare dashboard: Turnstile > Add widget > hostname cookies.kyngrove.com > Managed or Invisible.");
+    console.log("In the Cloudflare dashboard: Turnstile > Add widget > hostname thecookiething.com > Managed or Invisible.");
     const siteKey = await ask("Paste the SITE key (blank keeps the test key, which lets bots through): ");
     if (siteKey) {
       writeConfig(TEST_SITE_KEY, siteKey);
@@ -173,7 +173,7 @@ async function main() {
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   }
 
-  console.log("\nDone. The site is live at https://cookies.kyngrove.com (the workers.dev address above also works).");
+  console.log("\nDone. The site is live at https://thecookiething.com (the workers.dev address above also works).");
   console.log("Next: open /print for the QR page, and commit wrangler.jsonc so the database id and site key are saved.");
 }
 

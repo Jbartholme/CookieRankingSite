@@ -51,7 +51,7 @@ export class Browser {
     if (this.jar.size) h.set("Cookie", [...this.jar].map(([k, v]) => `${k}=${v}`).join("; "));
     const ctx = createExecutionContext();
     const res = await app.fetch(
-      new Request(`https://cookies.kyngrove.com${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }),
+      new Request(`https://thecookiething.com${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }),
       env,
       ctx,
     );
