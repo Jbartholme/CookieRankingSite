@@ -33,7 +33,7 @@ export function Trophies() {
         <div className="band-inner">
           <p className="eyebrow">
             <a className="band-link" href="/">
-              &larr; Back to the cookie vote
+              &larr; Back to the Cookie Thing
             </a>
           </p>
           <h1>Who unlocked what</h1>
