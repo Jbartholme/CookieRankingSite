@@ -19,39 +19,43 @@ const rate = (keep: string[]) => Object.fromEntries(NEW.map((n) => [n, keep.incl
 
 describe("achievements", () => {
   it("an ordinary ballot unlocks nothing just for rating the newcomers", () => {
-    expect(ids({ Gingerbread: "top", Macaroons: "top", Pinwheels: "top", Fudge: "bottom", Tassies: "bottom", Grinch: "bottom", ...rate(["Chocolate Orange", "Cornflake Clusters", "Havreflarn"]) })).toEqual(["stink"]);
+    // Keeps Chocolate Orange / Havreflarn / Cranberry Orange; none of their lists reach the threshold.
+    expect(ids({ Gingerbread: "top", Macaroons: "top", Pinwheels: "top", Fudge: "bottom", Tassies: "bottom", Grinch: "bottom", ...rate(["Chocolate Orange", "Havreflarn", "London Fog"]) })).toEqual(["stink"]);
   });
-  it("Early Adopter / Fear of Change need every newcomer Kept / Trashed", () => {
+  it("Shiny New Cookie Club / Fear of Change: every newcomer you rated, at least 3", () => {
     expect(ids(rate(NEW))).toContain("early");
     expect(ids(rate(NEW.slice(0, 4)))).not.toContain("early");
     expect(ids(rate([]))).toContain("fear");
     expect(ids(rate(["London Fog"]))).not.toContain("fear");
-    // Ladylocks wasn't shipped to everyone: skipping or rating it never changes these two.
+    // NA (didn't get one) doesn't spoil it, and doesn't count toward the 3.
+    expect(ids({ ...rate(NEW), "London Fog": "na", Havreflarn: "na" })).toContain("early");
+    expect(ids({ ...rate([]), "London Fog": "na" })).toContain("fear");
+    expect(ids({ "Chocolate Orange": "keep", "Cornflake Clusters": "keep", Havreflarn: "na", "London Fog": "na", "Cranberry Orange Shortbread": "na" })).not.toContain("early");
+    // Ladylocks counts like any other newcomer once rated.
+    expect(ids({ ...rate(NEW), Ladylocks: "trash" })).not.toContain("early");
     expect(ids({ ...rate(NEW), Ladylocks: "keep" })).toContain("early");
-    expect(ids({ ...rate(NEW), Ladylocks: "trash" })).toContain("early");
-    expect(ids({ ...rate([]), Ladylocks: "keep" })).toContain("fear");
-    // NA (didn't get one) is neither a Keep nor a Trash.
-    expect(ids({ ...rate(NEW), "London Fog": "na" })).not.toContain("early");
-    expect(ids({ ...rate([]), "London Fog": "na" })).not.toContain("fear");
   });
-  it("cookie lists count classics on Top/Bottom only", () => {
-    expect(ids({ Krumkaka: "top", Rosettes: "top", Spritz: "top", Sanbaskles: "top", "Scotch Shortbread": "top" })).toEqual(expect.arrayContaining(["dala", "frankie", "butter"]));
-    expect(ids({ Krumkaka: "top", Rosettes: "top", Havreflarn: "keep" })).not.toContain("dala");
-    expect(ids({ "Cornflake Clusters": "keep" })).not.toContain("frankie");
-    expect(ids({ "Cornflake Clusters": "trash" })).not.toContain("heart");
-    expect(ids({ Spritz: "bottom" })).toContain("heart");
-    expect(ids({ Krumkaka: "bottom", Rosettes: "bottom" })).toContain("deported");
-  });
-  it("Sweater Weather and Citrus Snob count a Keep of the newcomers they name", () => {
+  it("named newcomers count: Keep as Top, Trash as Bottom", () => {
+    expect(ids({ Krumkaka: "top", Rosettes: "top", Havreflarn: "keep" })).toContain("dala");
+    expect(ids({ "Cornflake Clusters": "keep" })).toContain("frankie");
+    expect(ids({ Fudge: "top", "Fudge Nut Cupcakes": "top", "Chocolate Orange": "keep" })).toContain("cocoa");
+    expect(ids({ Spritz: "bottom", "Cornflake Clusters": "trash" })).toContain("heart");
+    expect(ids({ Krumkaka: "bottom", Rosettes: "bottom", Havreflarn: "trash" })).toContain("deported");
+    expect(ids({ Fudge: "bottom", "Chocolate Orange": "trash" })).toContain("chocvillain");
     expect(ids({ "London Fog": "keep", "Lemon Tea Squares": "top", "Scotch Shortbread": "top" })).toContain("sweater");
     expect(ids({ "Chocolate Orange": "keep", "Lemon Tea Squares": "top" })).toContain("citrus");
   });
-  it("Bottom side: Grinch cookie, chocolate and butter haters", () => {
-    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sanbaskles: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
-  });
-  it("needs the counts", () => {
+  it("thresholds", () => {
+    expect(ids({ Spritz: "bottom" })).not.toContain("heart"); // needs 2 now
+    expect(ids({ Krumkaka: "bottom", Rosettes: "bottom" })).not.toContain("deported"); // needs 3 now
     expect(ids({ Fudge: "top", "Hot Chocolate Pinwheels": "top", "Pecan Balls": "top" })).toEqual([]);
     expect(ids({ Fudge: "top", "Hot Chocolate Pinwheels": "top", "Fudge Nut Cupcakes": "top" })).toEqual(["cocoa"]);
     expect(ids({ "Fudge Nut Cupcakes": "top", Tassies: "top" })).toEqual(["nut"]);
+    // Spritz is out of Butter Believer, so one Spritz pick unlocks at most Uff Da / Frankie.
+    expect(ids({ Spritz: "top", "Scotch Shortbread": "top", Sanbaskles: "top" })).not.toContain("butter");
+    expect(ids({ "Sparkling Butter Toffee": "top", "Scotch Shortbread": "top", Sanbaskles: "top" })).toContain("butter");
+  });
+  it("Bottom side: Grinch cookie, chocolate and butter haters", () => {
+    expect(ids({ Grinch: "bottom", Fudge: "bottom", "Hot Chocolate Pinwheels": "bottom", Sanbaskles: "bottom", "Sparkling Butter Toffee": "bottom" })).toEqual(["stink", "chocvillain", "humbutter"]);
   });
 });
