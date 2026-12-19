@@ -10,7 +10,7 @@ export const contest = sqliteTable(
     id: text("id").primaryKey(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
-    // UTC instant. 2026: end of 12/26 Pacific = 2026-12-27T07:59:59Z.
+    // UTC instant. 2026: end of 12/31 Pacific = 2027-01-01T07:59:59Z.
     closesAt: text("closes_at").notNull(),
     isCurrent: integer("is_current").notNull().default(0),
     // Set by the hourly closing job. Write rejection does not depend on it.

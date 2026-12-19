@@ -69,10 +69,10 @@ describe("seed script", () => {
     expect(() => validateSeed(dup)).toThrow(/duplicate/);
   });
 
-  it("the 2026 file closes at the end of 12/26 Pacific", () => {
+  it("the 2026 file closes at the end of 12/31 Pacific (extended 12/19)", () => {
     const f = seedFile();
-    expect(f.closes_at).toBe("2026-12-27T07:59:59Z");
+    expect(f.closes_at).toBe("2027-01-01T07:59:59Z");
     const pacific = new Date(f.closes_at).toLocaleString("en-US", { timeZone: "America/Los_Angeles" });
-    expect(pacific).toBe("12/26/2026, 11:59:59 PM");
+    expect(pacific).toBe("12/31/2026, 11:59:59 PM");
   });
 });
