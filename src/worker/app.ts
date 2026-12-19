@@ -36,7 +36,7 @@ const ballotSchema = z.object({
   turnstileToken: z.string().max(2048).optional(),
 });
 const claimSchema = z.object({ token: z.string().min(10).max(200) });
-const runStartSchema = z.object({ ballotId: z.string().min(1).max(64), mode: z.enum(["beginner", "normal"]).default("normal") });
+const runStartSchema = z.object({ ballotId: z.string().min(1).max(64), mode: z.enum(["beginner", "normal", "insane"]).default("normal") });
 const runFinishSchema = z.object({ runId: z.string().min(1).max(64), cookies: z.number().int().min(0).max(100_000), meters: z.number().int().min(0).max(100_000) });
 const lookupSchema = z.object({ name: z.string().max(200) });
 

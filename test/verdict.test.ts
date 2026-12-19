@@ -44,6 +44,23 @@ describe("Santa's verdict (AI mocked)", () => {
     expect(prompts).toHaveLength(4);
   });
 
+  it("when the podium changes, an old line is never shown: the plain line names the new leader", async () => {
+    const c = await new Browser().contest();
+    // Ballot 1 keeps Chocolate Orange and Cornflake Clusters, trashes the rest.
+    await new Browser(undefined, "198.51.100.1").vote("Voter Ann", picksFor(c.cookies, { newcomers: ["keep", "keep", "trash", "trash", "trash", "trash"] }));
+    const ai: AiLike = { run: async () => ({ response: "Ho ho ho, Chocolate Orange made the list!" }) };
+    const first = await liveResults();
+    await refreshVerdicts(onEnv, ai, first.contest.id, first.results, new Date());
+    expect((await liveResults()).results.verdicts.newcomers_nice).toBe("Ho ho ho, Chocolate Orange made the list!");
+    // Two more ballots put London Fog on top of the newcomer Nice List.
+    for (const ip of ["198.51.100.2", "198.51.100.3"])
+      await new Browser(undefined, ip).vote("Voter Bo", picksFor(c.cookies, { newcomers: ["trash", "trash", "trash", "trash", "trash", "keep"] }));
+    const after = await liveResults();
+    expect(after.results.newcomers.nice[0]!.name).toBe("London Fog");
+    expect(after.results.verdicts.newcomers_nice).not.toBe("Ho ho ho, Chocolate Orange made the list!");
+    expect(after.results.verdicts.newcomers_nice).toMatch(/^Ho ho ho! London Fog leads the Nice List/);
+  });
+
   it("a failing model leaves results intact and shows a plain line from the real list", async () => {
     const c = await new Browser().contest();
     await new Browser(undefined, "198.51.100.1").vote("Someone", picksFor(c.cookies));

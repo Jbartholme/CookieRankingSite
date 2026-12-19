@@ -129,7 +129,7 @@ export const runSession = sqliteTable(
     voterId: text("voter_id")
       .notNull()
       .references(() => voter.id, { onDelete: "cascade" }),
-    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
+    mode: text("mode", { enum: ["beginner", "normal", "insane"] }).notNull().default("normal"),
     startedAt: text("started_at").notNull(),
     finishedAt: text("finished_at"),
   },
@@ -143,7 +143,7 @@ export const runBest = sqliteTable(
     voterId: text("voter_id")
       .notNull()
       .references(() => voter.id, { onDelete: "cascade" }),
-    mode: text("mode", { enum: ["beginner", "normal"] }).notNull().default("normal"),
+    mode: text("mode", { enum: ["beginner", "normal", "insane"] }).notNull().default("normal"),
     contestId: text("contest_id")
       .notNull()
       .references(() => contest.id, { onDelete: "cascade" }),

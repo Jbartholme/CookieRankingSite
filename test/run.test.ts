@@ -41,9 +41,11 @@ describe("run score rules", () => {
     expect(runProblem("normal", 1.5, 5, 10_000)).toBeTruthy();
   });
 
-  it("holds Beginner to its slower top speed", () => {
-    expect(runProblem("normal", 5, 600, 60_000)).toBeNull();
-    expect(runProblem("beginner", 5, 600, 60_000)).toMatch(/faster/);
+  it("holds each mode to its own top speed", () => {
+    expect(runProblem("insane", 5, 800, 60_000)).toBeNull();
+    expect(runProblem("normal", 5, 800, 60_000)).toMatch(/faster/);
+    expect(runProblem("normal", 5, 500, 60_000)).toBeNull();
+    expect(runProblem("beginner", 5, 500, 60_000)).toMatch(/faster/);
     expect(runProblem("beginner", 5, 250, 60_000)).toBeNull();
   });
 });
@@ -183,14 +185,14 @@ describe("modes", () => {
 
   it("checks a run against the mode it was started in", async () => {
     const { b, ballotId } = await voter("Mia");
-    const bad = await play(b, ballotId, 5, 600, 60_000, "beginner");
+    const bad = await play(b, ballotId, 5, 600, 60_000, "normal");
     expect(bad.status).toBe(400);
-    expect((await play(b, ballotId, 5, 600, 60_000, "normal")).status).toBe(200);
+    expect((await play(b, ballotId, 5, 600, 60_000, "insane")).status).toBe(200);
   });
 
   it("rejects an unknown mode", async () => {
     const { b, ballotId } = await voter("Mia");
-    expect((await b.json("POST", "/api/run/start", { ballotId, mode: "insane" })).status).toBe(400);
+    expect((await b.json("POST", "/api/run/start", { ballotId, mode: "nightmare" })).status).toBe(400);
   });
 });
 
@@ -246,10 +248,21 @@ describe("wiping scores (npm run reset-scores)", () => {
   });
 
   it("builds a safe filter from the command line", () => {
-    expect(parseScoreFilter(new Map([["mode", "hard"]]))).toMatch(/beginner or normal/);
+    expect(parseScoreFilter(new Map([["mode", "hard"]]))).toMatch(/beginner, normal or insane/);
     expect(parseScoreFilter(new Map([["name", true]]))).toMatch(/needs a person/);
     expect(parseScoreFilter(new Map())).toEqual({ name: undefined, mode: undefined });
     // A quote in a name can't break out of the SQL.
     expect(scoreWhere("c1", { name: "O'Neil" })).toContain("o''neil");
+  });
+});
+
+describe("Insane mode (12/19)", () => {
+  it("has its own leaderboard next to Beginner and Normal", async () => {
+    const { b, ballotId } = await voter("Mia");
+    expect((await play(b, ballotId, 9, 700, 60_000, "insane")).status).toBe(200);
+    const board = (await b.json<RunBoardDto>("GET", "/api/run/leaderboard")).body;
+    expect(Object.keys(board).sort()).toEqual(["beginner", "insane", "normal"]);
+    expect(board.insane.meters.map((r) => r.value)).toEqual([700]);
+    expect(board.normal.meters).toEqual([]);
   });
 });

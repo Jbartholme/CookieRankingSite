@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RunBoardDto, RunFinishDto } from "../../../src/shared/types";
-import { RUN_SPEED, type RunMode } from "../../../src/shared/run";
+import { isRunMode, RUN_SPEED, type RunMode } from "../../../src/shared/run";
 import { api, ApiError } from "../api";
 import { load, save as saveLocal } from "../storage";
 
 // "Reindeer Run": a little 8-bit endless runner, a bit like Temple Run. You see the reindeer from behind
 // as it gallops down a snowy trail toward the horizon. Swipe or use the arrow keys to change between three
-// lanes, hop over snow drifts, dodge pine trees and eat every cookie. Two modes: Beginner (slow, five lives, lots of power-ups, for little kids) and Normal (fast, three lives, gets harder).
+// lanes, hop over snow drifts, dodge pine trees and eat every cookie. Three modes: Beginner (slow, five lives, lots of power-ups, for little kids), Normal (in between, four lives) and Insane (fast, three lives, keeps getting harder).
 // Special cookies give kid-friendly power-ups: Milk Magnet, Peppermint Shield, Sprinkle Star, Gingerbread Heart.
 // Scores go to a shared leaderboard (most cookies, farthest run) under the voter's name. The server
 // opens each run and checks the finished score against its own clock (see src/shared/run.ts).
@@ -110,9 +110,11 @@ interface Cfg {
 }
 const CFG: Record<RunMode, Cfg> = {
   beginner: { lives: 5, hitW: 0.45, cookieW: 0.85, driftJy: 0.25, invuln: 2.4, powerForce: 4, powerAfter: 2, powerChance: 0.35, milk: 12, mint: 15, star: 10 },
-  normal: { lives: 3, hitW: 0.62, cookieW: 0.62, driftJy: 0.45, invuln: 1.4, powerForce: 7, powerAfter: 3, powerChance: 0.15, milk: 8, mint: 10, star: 6 },
+  normal: { lives: 4, hitW: 0.55, cookieW: 0.72, driftJy: 0.35, invuln: 1.9, powerForce: 5, powerAfter: 2, powerChance: 0.25, milk: 10, mint: 12, star: 8 },
+  insane: { lives: 3, hitW: 0.62, cookieW: 0.62, driftJy: 0.45, invuln: 1.4, powerForce: 7, powerAfter: 3, powerChance: 0.15, milk: 8, mint: 10, star: 6 },
 };
 const MODE_KEY = "cookieVote.runMode";
+const MODE_NAME: Record<RunMode, string> = { beginner: "Beginner", normal: "Normal", insane: "Insane" };
 
 // Tiny beeps from our own audio context (made on the first tap). Quiet, and never throws.
 function makeSfx() {
@@ -172,7 +174,10 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
   const inputRef = useRef<{ move: (d: -1 | 1) => void; jump: () => void; start: () => void }>({ move: () => undefined, jump: () => undefined, start: () => undefined });
   const [phase, setPhase] = useState<Phase>("ready");
   const [playerId, setPlayerId] = useState<string>(players[0]?.id ?? "");
-  const [mode, setMode] = useState<RunMode>(() => (load<string>(MODE_KEY, "beginner") === "normal" ? "normal" : "beginner"));
+  const [mode, setMode] = useState<RunMode>(() => {
+    const m = load<string>(MODE_KEY, "beginner");
+    return isRunMode(m) ? m : "beginner";
+  });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [board, setBoard] = useState<RunBoardDto | null>(null);
   const [boardError, setBoardError] = useState(false);
@@ -343,8 +348,9 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
           len = 3;
         }
       } else {
-        // Normal: harder the farther you go (level eases from 0 to 1 over the first 700 m).
-        const lvl = Math.min(1, meters / 700);
+        // Normal and Insane: harder the farther you go. Insane reaches full difficulty at 700 m;
+        // Normal ramps half as fast and tops out at 60%.
+        const lvl = runMode === "insane" ? Math.min(1, meters / 700) : Math.min(0.6, meters / 1400);
         breath = Math.max(3, 6 - 3 * lvl);
         const opts: [number, () => void][] = [
           [
@@ -729,11 +735,12 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
 
       if (mode === "ready") {
         const easy = runMode === "beginner";
+        const insane = runMode === "insane";
         ctx.fillStyle = "rgba(5,10,40,0.6)";
         ctx.fillRect(0, 66, W, 178);
         text("REINDEER RUN", W / 2, 94, 17, gold);
-        text(easy ? "BEGINNER" : "NORMAL", W / 2, 112, 11, easy ? "#7CFC9A" : "#ff8a5a");
-        text(easy ? "Slow and easy. Eat cookies!" : "Fast, and it gets harder.", W / 2, 128, 8, "#fff");
+        text(easy ? "BEGINNER" : insane ? "INSANE" : "NORMAL", W / 2, 112, 11, easy ? "#7CFC9A" : insane ? "#ff5a5a" : "#ffb35a");
+        text(easy ? "Slow and easy. Eat cookies!" : insane ? "Super fast, and it keeps getting harder!" : "A little faster. You've got this.", W / 2, 128, 8, "#fff");
         text(touch ? "Swipe \u25C0 \u25B6  change lane" : "\u2190 \u2192 keys  change lane", W / 2, 148, 9, "#c9d6e6");
         text(touch ? "Swipe \u25B2  hop the drifts" : "SPACE or \u2191  hop the drifts", W / 2, 161, 9, "#c9d6e6");
         text("Dodge the trees", W / 2, 174, 9, "#c9d6e6");
@@ -865,7 +872,10 @@ export function ReindeerRun({ players, onClose }: { players: RunPlayer[]; onClos
             Beginner<small>slow, 5 lives, for little kids</small>
           </button>
           <button type="button" aria-pressed={mode === "normal"} disabled={playing} onClick={() => pickMode("normal")}>
-            Normal<small>fast, 3 lives, gets harder</small>
+            Normal<small>medium speed, 4 lives</small>
+          </button>
+          <button type="button" aria-pressed={mode === "insane"} disabled={playing} onClick={() => pickMode("insane")}>
+            Insane<small>very fast, 3 lives, gets harder</small>
           </button>
         </div>
         <div className="run-stage">
@@ -915,10 +925,10 @@ function ResultPanel({ o, onAgain, onRetry, onBoard }: { o: Outcome; onAgain: ()
       {s && (
         <>
           <p>
-            <b>{ordinal(s.rankCookies)}</b> in {s.mode === "beginner" ? "Beginner" : "Normal"} cookies{s.newCookiesBest ? " ★ new best!" : ` (best ${s.bestCookies})`}
+            <b>{ordinal(s.rankCookies)}</b> in {MODE_NAME[s.mode]} cookies{s.newCookiesBest ? " ★ new best!" : ` (best ${s.bestCookies})`}
           </p>
           <p>
-            <b>{ordinal(s.rankMeters)}</b> in {s.mode === "beginner" ? "Beginner" : "Normal"} distance{s.newMetersBest ? " ★ new best!" : ` (best ${s.bestMeters} m)`}
+            <b>{ordinal(s.rankMeters)}</b> in {MODE_NAME[s.mode]} distance{s.newMetersBest ? " ★ new best!" : ` (best ${s.bestMeters} m)`}
           </p>
         </>
       )}
@@ -943,6 +953,7 @@ function Board({ board, error, initialMode }: { board: RunBoardDto | null; error
       <div className="run-tabs run-tabs-mode" role="tablist" aria-label="Mode">
         <button type="button" role="tab" aria-selected={mode === "beginner"} onClick={() => setMode("beginner")}>Beginner</button>
         <button type="button" role="tab" aria-selected={mode === "normal"} onClick={() => setMode("normal")}>Normal</button>
+        <button type="button" role="tab" aria-selected={mode === "insane"} onClick={() => setMode("insane")}>Insane</button>
       </div>
       <div className="run-tabs" role="tablist" aria-label="Board">
         <button type="button" role="tab" aria-selected={tab === "cookies"} onClick={() => setTab("cookies")}>Most cookies</button>
