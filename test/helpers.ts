@@ -7,7 +7,7 @@ import type { Env } from "../src/worker/env";
 import type { Choice, ContestDto, CookieDto } from "../src/shared/types";
 import { TEST_DUMMY_TOKEN } from "../src/worker/lib/turnstile";
 
-export const CLOSES_AT = "2026-12-27T07:59:59Z";
+export const CLOSES_AT = "2027-01-01T07:59:59Z";
 export const OPEN_TIME = new Date("2026-12-15T18:00:00Z");
 export const testEnv = env as unknown as Env;
 

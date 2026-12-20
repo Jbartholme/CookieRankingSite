@@ -252,26 +252,26 @@ describe("names and the one-vote rule", () => {
 });
 
 describe("closing time", () => {
-  it("accepts one second before and rejects one second after 2026-12-27T07:59:59Z", async () => {
+  it("accepts one second before and rejects one second after 2027-01-01T07:59:59Z", async () => {
     const c = await new Browser().contest();
-    const before = new Browser(new Date("2026-12-27T07:59:58Z"));
+    const before = new Browser(new Date("2027-01-01T07:59:58Z"));
     expect((await before.vote("Early", picksFor(c.cookies))).status).toBe(200);
-    const lastSecond = new Browser(new Date("2026-12-27T07:59:59.500Z"));
+    const lastSecond = new Browser(new Date("2027-01-01T07:59:59.500Z"));
     expect((await lastSecond.vote("Buzzer", picksFor(c.cookies))).status).toBe(200);
-    const after = new Browser(new Date("2026-12-27T08:00:00Z"));
+    const after = new Browser(new Date("2027-01-01T08:00:00Z"));
     const r = await after.vote("Late", picksFor(c.cookies));
     expect(r.status).toBe(410);
     expect(r.body.error).toBe("closed");
     // And an existing ballot can't be edited after close either.
     const edit = await before.vote("Early", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }), { ballotId: (await before.json<{ ballotId: string }[]>("GET", "/api/ballot/mine")).body[0]!.ballotId });
     expect(edit.status).toBe(200);
-    before.now = new Date("2026-12-27T08:00:01Z");
+    before.now = new Date("2027-01-01T08:00:01Z");
     const late = await before.vote("Early", picksFor(c.cookies), { ballotId: "x" });
     expect(late.status).toBe(410);
   });
 
   it("reports closed status from /api/contest after close", async () => {
-    const c = await new Browser(new Date("2026-12-27T08:00:00Z")).contest();
+    const c = await new Browser(new Date("2027-01-01T08:00:00Z")).contest();
     expect(c.status).toBe("closed");
   });
 });
@@ -376,7 +376,7 @@ describe("results gating", () => {
   it("is public to everyone after close", async () => {
     const c = await new Browser().contest();
     await new Browser().vote("Mia", picksFor(c.cookies));
-    const late = new Browser(new Date("2026-12-27T08:00:00Z"), "198.51.100.8");
+    const late = new Browser(new Date("2027-01-01T08:00:00Z"), "198.51.100.8");
     const r = await late.json<{ status: string; ballots: number }>("GET", "/api/results");
     expect(r.status).toBe(200);
     expect(r.body.status).toBe("closed");
