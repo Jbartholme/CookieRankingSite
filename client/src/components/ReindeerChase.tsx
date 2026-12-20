@@ -163,6 +163,9 @@ export function ReindeerChase() {
     // The snowman wanders: it shuffles toward a random spot, but only while the reindeer isn't
     // looking its way. The moment the reindeer faces it, it freezes. (Statues game rules.)
     const snow = { x: Math.round(0.46 * W), target: Math.round(0.46 * W), wait: 2, hop: 0 };
+    // Easter egg: click the snowman 10 times and he melts into a puddle, then builds himself back.
+    // melt: 0 = standing; 0..1 melting; 1..2 a puddle; 2..3 rebuilding.
+    const melt = { t: 0, clicks: [] as number[] };
     const sceneX = (p: (typeof SCENERY)[number]) => (p.rows === SNOWMAN ? Math.round(snow.x) : Math.round(p.at * W));
     const facingRight = () => (deer.phase === "look" ? deer.dir === -1 : deer.dir === 1);
     const deerWatching = (x: number) => {
@@ -195,8 +198,12 @@ export function ReindeerChase() {
       // Seen by a nearby pointer?
       if (deer.phase !== "cover" && Math.abs(pointer.x - deerCenter()) < 22 && pointer.y > -10 && pointer.y < H + 10) spot();
 
-      // Snowman: creep while unwatched, freeze while watched.
-      if (deerWatching(snow.x)) {
+      if (melt.t > 0) {
+        melt.t += dt / (melt.t < 1 ? 2.2 : melt.t < 2 ? 3 : 1.6);
+        if (melt.t >= 3) melt.t = 0;
+      }
+      // Snowman: creep while unwatched, freeze while watched (and stay put while melted).
+      if (melt.t > 0 || deerWatching(snow.x)) {
         snow.hop = 0;
       } else if (Math.abs(snow.target - snow.x) < 0.5) {
         snow.wait -= dt;
@@ -292,6 +299,36 @@ export function ReindeerChase() {
       while (crumbs.length && crumbs[0]!.life <= 0) crumbs.shift();
     };
 
+    // Melting: he sinks into the snow line from the top down while a puddle spreads.
+    // Rebuilding: the puddle shrinks and he rises back up.
+    const drawMelt = (x: number) => {
+      const t = melt.t;
+      const left = t < 1 ? 1 - t : t < 2 ? 0 : t - 2; // how much of him is standing
+      const puddle = t < 1 ? t : t < 2 ? 1 : 3 - t;
+      if (puddle > 0) {
+        const w = Math.round(6 + puddle * 10);
+        ctx.fillStyle = "rgba(120, 190, 255, 0.9)";
+        ctx.fillRect(Math.round(x + 5 - w / 2) * PX, groundY * PX, w * PX, PX);
+        ctx.fillRect(Math.round(x + 7 - w / 2) * PX, (groundY - 1) * PX, Math.max(1, w - 4) * PX, PX);
+        ctx.fillStyle = "rgba(220, 240, 255, 0.9)";
+        ctx.fillRect(Math.round(x + 5 - w / 4) * PX, groundY * PX, Math.max(1, Math.round(w / 3)) * PX, PX);
+        if (t >= 1 && t < 2) {
+          // What's left: the hat and the carrot, floating in the puddle.
+          drawSprite(ctx, SNOWMAN.slice(0, 3), x + 2, groundY - 2, false);
+          ctx.fillStyle = "#f08a24";
+          ctx.fillRect(Math.round(x - 3) * PX, groundY * PX, 3 * PX, PX);
+        }
+      }
+      const rowsLeft = Math.round(SNOWMAN.length * left);
+      if (rowsLeft > 0) {
+        // Keep the hat on top; lose the body from the middle so he slumps.
+        const body = SNOWMAN.slice(SNOWMAN.length - rowsLeft);
+        const rows = rowsLeft > 3 ? [...SNOWMAN.slice(0, 3), ...body.slice(3)] : body;
+        const wobble = t < 1 ? Math.round(Math.sin(t * 30) * 0.6) : 0;
+        drawSprite(ctx, rows, x + wobble, groundY - rows.length + 1, false);
+      }
+    };
+
     const draw = () => {
       ctx.clearRect(0, 0, W * PX + PX, H * PX);
       // Snow bank along the bottom.
@@ -309,6 +346,10 @@ export function ReindeerChase() {
       }
       // Scenery in front of the reindeer, so it can hide behind it.
       for (const p of SCENERY) {
+        if (p.rows === SNOWMAN && melt.t > 0) {
+          drawMelt(sceneX(p));
+          continue;
+        }
         const hop = p.rows === SNOWMAN && Math.sin(snow.hop) > 0.6 ? 1 : 0; // little shuffle bounce
         drawSprite(ctx, p.rows, sceneX(p), groundY - p.rows.length + 1 - hop, false);
       }
@@ -369,6 +410,18 @@ export function ReindeerChase() {
     };
     const onDown = (e: PointerEvent) => {
       toLocal(e.clientX, e.clientY);
+      // A click on the snowman counts toward melting him.
+      const sx = Math.round(snow.x);
+      if (melt.t === 0 && pointer.x >= sx - 1 && pointer.x <= sx + SNOWMAN[0]!.length + 1 && pointer.y >= groundY - SNOWMAN.length - 1 && pointer.y <= groundY + 2) {
+        const now = Date.now();
+        melt.clicks = [...melt.clicks.filter((c) => now - c < 6000), now];
+        if (melt.clicks.length >= 10) {
+          melt.clicks = [];
+          melt.t = 0.001;
+        } else {
+          snow.hop = Math.PI / 2; // a little flinch
+        }
+      }
       // A tap is a quick look: forget it shortly after so the reindeer can come back.
       if (e.pointerType !== "mouse") setTimeout(onLeave, 400);
     };

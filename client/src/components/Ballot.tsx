@@ -4,6 +4,8 @@ import { displayNameError } from "../../../src/shared/normalize";
 import { pacificDateTime } from "../time";
 import { music } from "../audio";
 import { Photo } from "./Photo";
+import { ingredients } from "./Eggs";
+import { tapForSanta } from "../eggs/santa";
 import { DalaPeek, DalaPopper } from "./DalaPeek";
 import { SPRINKLE_COOKIES, sprinkleBurst } from "../sprinkles";
 import { ReindeerChase } from "./ReindeerChase";
@@ -163,7 +165,7 @@ export function Ballot(props: BallotProps) {
     <>
       <header className="band band-wide">
         <div className="band-inner">
-          <h1>{contest.title}</h1>
+          <h1 onClick={tapForSanta}>{contest.title}</h1>
           <p className="lede thing-note">
             Back in Viking times, a &ldquo;thing&rdquo; was where everyone gathered to settle the big questions and cast their votes. This
             year, the big question is cookies.
@@ -235,7 +237,7 @@ export function Ballot(props: BallotProps) {
                     <article key={c.id} className={c.limited ? "cookie limited" : "cookie"} data-state={state}>
                       <Photo cookie={c} onOpen={() => setZoom(c)} />
                       <div className="label">
-                        <h3>{c.name}</h3>
+                        <h3 {...ingredients(c.name)}>{c.name}</h3>
                         {c.description && <p className="desc">{c.description}</p>}
                         {c.limited && (
                           <p className="limited-note">

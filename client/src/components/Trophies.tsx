@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { VoterPicksDto } from "../../../src/shared/types";
-import { ACHIEVEMENTS, earnedByRow } from "../achievements";
+import { ACHIEVEMENTS, earnedByRow, sideLabel } from "../achievements";
 import { api, ApiError } from "../api";
 import { Badge } from "./Results";
 
@@ -62,7 +62,7 @@ export function Trophies() {
                   </span>
                   <div>
                     <p className="achievement-kicker">
-                      {a.side === "top" ? "Top" : "Bottom"} · {names.length} {names.length === 1 ? "person" : "people"}
+                      {sideLabel(a.side)} · {names.length} {names.length === 1 ? "person" : "people"}
                     </p>
                     <h2>{a.title}</h2>
                     <ul className="trophy-names">

@@ -708,3 +708,137 @@ html.printing body { background: #fff; color: #000; }
 .match-name { font-family: var(--font-display); font-weight: 400; font-size: 1.15em; }
 .match-grinch .match-name { color: #38761d; }
 .match-none { opacity: 0.7; font-size: 14px; }
+.achievement-bonus { border-color: #4b5bb5; }
+.achievement-bonus .achievement-kicker { color: #4b5bb5; }
+.achievement-bonus .achievement-badge { background: radial-gradient(circle at 35% 30%, #e3e7ff, #8f9be8); }
+.achievement-chip-bonus { border-color: #4b5bb5; }
+
+/* ---- Easter eggs (Eggs.tsx, eggs/*.ts, CookieCatch.tsx, Secrets.tsx) ---- */
+.egg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.egg-piece { position: absolute; top: 0; display: block; }
+.egg-piece svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+.egg-trail-bit { position: fixed; }
+html.egg-ginger, html.egg-ginger * { cursor: none !important; }
+.egg-ginger-cursor { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4)); }
+.egg-ginger-cursor svg { display: block; }
+.egg-bubble { position: fixed; z-index: 85; max-width: 260px; padding: 8px 12px; border-radius: 14px; background: #fff; color: #1b1b1b; font-weight: 600; font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); pointer-events: none; animation: egg-pop 0.25s cubic-bezier(.2, 1.5, .4, 1); }
+.egg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.egg-bubble-out { opacity: 0; transition: opacity 0.3s; }
+@keyframes egg-pop { from { transform: scale(0.6); opacity: 0; } }
+.egg-tip { position: fixed; z-index: 85; max-width: 280px; padding: 6px 10px; border-radius: 10px; background: #1b1b1b; color: #fff; font-size: 13px; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+[data-ingredients] { cursor: help; }
+
+/* Santa flyover */
+.egg-flyover { position: fixed; top: 18vh; left: 0; z-index: 75; pointer-events: none; animation: egg-fly 5s linear forwards; }
+.egg-flyover svg { display: block; transform: scaleX(-1); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3)); }
+.egg-flyover-ho { position: absolute; top: -28px; right: 10px; font-family: var(--font-pixel); font-size: 12px; color: #fff; background: #c8102e; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+@keyframes egg-fly {
+  0% { transform: translate(-200px, 40px) rotate(-4deg); }
+  25% { transform: translate(25vw, -10px) rotate(3deg); }
+  50% { transform: translate(50vw, 30px) rotate(-3deg); }
+  75% { transform: translate(75vw, -20px) rotate(2deg); }
+  100% { transform: translate(calc(100vw + 40px), 10px) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) { .egg-flyover { animation: egg-fade 3s forwards !important; left: 50%; margin-left: -80px; } }
+@keyframes egg-fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+
+/* Shake to crumble */
+.egg-crumble { z-index: 72; }
+.egg-fallen { position: fixed; margin: 0; transform-origin: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); border-radius: 12px; overflow: hidden; }
+.photo.egg-gone { visibility: hidden; }
+.egg-crumble-note { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 86; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+
+/* Tilt */
+.egg-tilt { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 8; pointer-events: none; }
+.egg-milk { position: fixed; left: 10px; bottom: 10px; z-index: 8; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)); }
+
+/* Long-press bites: scalloped bites out of the corners, then crumbs. */
+.photo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.photo.bitten-1 > * { -webkit-mask: radial-gradient(circle at 100% 0, transparent 24%, #000 25%); mask: radial-gradient(circle at 100% 0, transparent 24%, #000 25%); }
+.photo.bitten-2 > * {
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent 24%, #000 25%), radial-gradient(circle at 0 70%, transparent 22%, #000 23%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at 100% 0, transparent 24%, #000 25%), radial-gradient(circle at 0 70%, transparent 22%, #000 23%);
+  mask-composite: intersect;
+}
+.photo.bitten-3 > * {
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent 30%, #000 31%), radial-gradient(circle at 0 70%, transparent 28%, #000 29%), radial-gradient(circle at 70% 100%, transparent 26%, #000 27%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at 100% 0, transparent 30%, #000 31%), radial-gradient(circle at 0 70%, transparent 28%, #000 29%), radial-gradient(circle at 70% 100%, transparent 26%, #000 27%);
+  mask-composite: intersect;
+}
+.photo.bitten-4 { position: relative; }
+.photo.bitten-4 > * { visibility: hidden; }
+.photo.bitten-4::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 30% 78%, #c58a45 0 5%, transparent 6%), radial-gradient(circle at 52% 82%, #b06d2a 0 4%, transparent 5%),
+    radial-gradient(circle at 44% 70%, #d99a4e 0 6%, transparent 7%), radial-gradient(circle at 63% 76%, #4e2c16 0 3%, transparent 4%),
+    radial-gradient(circle at 70% 84%, #d99a4e 0 4%, transparent 5%), radial-gradient(circle at 38% 88%, #4e2c16 0 2.5%, transparent 3.5%),
+    radial-gradient(circle at 57% 64%, #c58a45 0 3%, transparent 4%), radial-gradient(circle at 24% 86%, #d99a4e 0 3%, transparent 4%);
+}
+
+/* Season line + Christmas midnight party */
+.season-banner { margin: 0; padding: 8px 16px; text-align: center; background: var(--berry); color: #fff; font-family: var(--font-display); font-size: 18px; }
+.christmas-party { position: fixed; inset: 0; z-index: 76; display: grid; place-content: center; text-align: center; background: rgba(10, 30, 20, 0.55); color: #fff; animation: egg-pop 0.5s cubic-bezier(.2, 1.5, .4, 1); cursor: pointer; }
+.christmas-party p { margin: 0; font-family: var(--font-display); font-size: clamp(44px, 11vw, 110px); color: #ffd34d; text-shadow: 0 4px 0 #c8102e, 0 8px 30px rgba(0, 0, 0, 0.5); }
+.christmas-party span { font-size: 18px; margin-top: 8px; }
+
+/* Footer eggs */
+.foot-eggs { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.egg-btn { border: 0; background: none; padding: 2px; color: inherit; font: inherit; cursor: pointer; opacity: 0.55; line-height: 1; }
+.egg-btn:hover, .egg-btn:focus-visible { opacity: 1; }
+.egg-clock-btn { font-size: 13px; }
+.egg-motion-btn { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+.egg-motion-btn.on { opacity: 0.9; border-color: var(--gold); }
+.egg-secrets-link { opacity: 0.35; text-decoration: none; font-size: 12px; }
+.egg-secrets-link:hover, .egg-secrets-link:focus-visible { opacity: 1; }
+.soup-clock { margin: 8px 0 0; font-family: var(--font-mono); font-size: 14px; }
+.print-joke { display: none; }
+@media print {
+  .print-joke { display: block !important; margin-top: 12px; font-weight: 700; font-size: 14px; }
+  .foot-eggs, .egg-layer, .egg-tilt, .egg-milk, .midnight-sky, .midnight-sleigh, .season-banner { display: none !important; }
+}
+
+/* Cookie Catch */
+html.no-scroll, html.no-scroll body { overflow: hidden; }
+.catch-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 8px; background: rgba(5, 8, 30, 0.88); touch-action: none; }
+.catch-frame { position: relative; width: min(100%, 480px); height: min(100%, 720px); border-radius: 16px; overflow: hidden; }
+.catch-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.catch-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88%, 340px); padding: 20px; border-radius: 16px; background: var(--card); color: var(--ink); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.catch-card h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; }
+.catch-close { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.9); color: #1b1b1b; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Midnight Santa: dark mode only */
+.midnight-sky, .midnight-sleigh { display: none; }
+@media (prefers-color-scheme: dark) {
+  .midnight-sky { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .midnight-stars {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 200px 160px, #ffe9a8, transparent), radial-gradient(1px 1px at 300px 40px, #fff, transparent),
+      radial-gradient(1px 1px at 60px 200px, #cfe3ff, transparent), radial-gradient(2px 2px at 340px 220px, #fff, transparent),
+      radial-gradient(1px 1px at 250px 110px, #fff, transparent);
+    background-size: 380px 260px;
+    opacity: 0.55;
+    animation: midnight-twinkle 6s ease-in-out infinite alternate;
+  }
+  .midnight-sleigh { display: block; position: fixed; top: 10px; left: 0; z-index: 5; color: #e7efe9; opacity: 0.45; animation: midnight-sleigh 45s linear infinite; }
+  .band { background-image: radial-gradient(circle at 30px 40px, rgba(255,255,255,0.85) 1.2px, transparent 2px), radial-gradient(circle at 140px 20px, rgba(255,255,255,0.7) 1px, transparent 1.6px), radial-gradient(circle at 260px 90px, rgba(255,233,168,0.85) 1.4px, transparent 2px), radial-gradient(circle at 330px 50px, rgba(255,255,255,0.6) 1px, transparent 1.6px), radial-gradient(circle at 90px 130px, rgba(207,227,255,0.7) 1px, transparent 1.6px); background-size: 380px 170px; }
+  .midnight-sleigh svg { display: block; transform: scaleX(-1); }
+}
+@keyframes midnight-twinkle { from { opacity: 0.35; } to { opacity: 0.65; } }
+@keyframes midnight-sleigh {
+  0%, 70% { transform: translate(-120px, 30px); }
+  85% { transform: translate(50vw, 0); }
+  100% { transform: translate(calc(100vw + 40px), 20px); }
+}
+
+/* /secrets */
+.secret-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.secret { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.secret-icon { font-size: 26px; line-height: 1.2; text-align: center; }
+.secret h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.secret p { margin: 0 0 4px; font-size: 14px; }
+.secrets-tip { font-size: 13px; }

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto, type VoterPicksDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
+import { ingredients } from "./Eggs";
+import { tapForSanta } from "../eggs/santa";
 import { DalaHorse, DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 import { ReindeerRun } from "./ReindeerRun";
 import { useWide } from "./Ballot";
 import { sprinkleBurst } from "../sprinkles";
-import { cardText, earnedBy } from "../achievements";
+import { cardText, earnedBy, sideLabel } from "../achievements";
 import { load, save } from "../storage";
 import { api } from "../api";
 import { cookieMatches, type CookieMatch } from "../twins";
@@ -105,7 +107,7 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
           </span>
           <div>
             <p className="achievement-kicker">
-              Achievement unlocked · {b.name} · {a.side === "top" ? "Top" : "Bottom"}
+              Achievement unlocked · {b.name} · {sideLabel(a.side)}
             </p>
             <h2>{a.title}</h2>
             {(() => {
@@ -312,7 +314,7 @@ function List<T extends Row>({
                 </span>
                 <Photo cookie={r} />
                 <div className="podium-body">
-                  <strong>{r.name}</strong>
+                  <strong {...ingredients(r.name)}>{r.name}</strong>
                   {r.tie && <span className="tie">tie</span>}
                   <span className="stats">{stats(r)}</span>
                 </div>
@@ -325,7 +327,7 @@ function List<T extends Row>({
                 <li key={r.id}>
                   <span className="rank">{r.rank}</span>
                   <Photo cookie={r} />
-                  <span className="rest-name">
+                  <span className="rest-name" {...ingredients(r.name)}>
                     {r.name}
                     {r.tie && <span className="tie">tie</span>}
                   </span>
@@ -438,7 +440,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       <header className={`band${wide ? " band-wide" : ""}`}>
         <div className="band-inner">
           <p className="eyebrow">{contest.title}</p>
-          <h1>{closed ? "The final verdict" : "Santa's lists so far"}</h1>
+          <h1 onClick={tapForSanta}>{closed ? "The final verdict" : "Santa's lists so far"}</h1>
           <p className="lede">
             {closed ? "Voting has closed. These are the final results." : `Voting closes ${pacificDateTime(contest.closesAt)}. Lists update live.`}
           </p>
