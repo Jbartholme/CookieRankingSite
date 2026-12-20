@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto } from "../../../src/shared/types";
+import { useCallback, useEffect, useState } from "react";
+import { EARLY_RESULTS_UNDER, type ClassicRow, type ContestDto, type ListId, type MyBallotDto, type NewcomerRow, type ResultsDto, type VoterPicksDto } from "../../../src/shared/types";
 import { pacificDateTime } from "../time";
 import { Photo } from "./Photo";
 import { DalaHorse, DalaPeek } from "./DalaPeek";
@@ -9,6 +9,8 @@ import { useWide } from "./Ballot";
 import { sprinkleBurst } from "../sprinkles";
 import { cardText, earnedBy } from "../achievements";
 import { load, save } from "../storage";
+import { api } from "../api";
+import { cookieMatches, type CookieMatch } from "../twins";
 
 // Achievements already minimized on this device, as "<achievementId>:<ballotId>". The three
 // earlier achievements map onto these (Sprinkle Squad keeps its id "frankie"), so anyone who closed one keeps it closed.
@@ -123,6 +125,66 @@ function Achievements({ contest, ballots }: { contest: ContestDto; ballots: MyBa
         </section>
       ))}
     </>
+  );
+}
+
+/** "A", "A and B", "A, B and C" */
+const andNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * Cookie Twin (shares 3+ of your Top picks) and Cookie Grinch (shares 3+ of your Bottom picks),
+ * for each ballot on this device, from everyone's public picks. Refreshes as new ballots come in.
+ */
+function CookieMatches({ contest, ballots, version }: { contest: ContestDto; ballots: MyBallotDto[]; version: number | undefined }) {
+  const [rows, setRows] = useState<VoterPicksDto[] | null>(null);
+  useEffect(() => {
+    if (ballots.length === 0) return;
+    let live = true;
+    api.votes().then(
+      (r) => live && setRows(r),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [version, ballots.length]);
+  if (!rows || ballots.length === 0) return null;
+  const line = (m: CookieMatch | null, kind: "twin" | "grinch") => {
+    const label = kind === "twin" ? "Cookie Twin" : "Cookie Grinch";
+    if (!m) {
+      return (
+        <p className={`match match-${kind} match-none`}>
+          <span className="match-icon" aria-hidden="true">{kind === "twin" ? "👯" : "😒"}</span>
+          <span>
+            <b>{label}:</b> nobody yet. You need someone who also put 3 of the same cookies in your {kind === "twin" ? "Top" : "Bottom"}.
+          </span>
+        </p>
+      );
+    }
+    const who = m.names.length > 3 ? `${andNames(m.names.slice(0, 3))} +${m.names.length - 3} more` : andNames(m.names);
+    return (
+      <p className={`match match-${kind}`}>
+        <span className="match-icon" aria-hidden="true">{kind === "twin" ? "👯" : "😒"}</span>
+        <span>
+          <b>{label}:</b> <strong className="match-name">{who}</strong>
+          {m.names.length > 1 ? " (tied)" : ""}. {kind === "twin" ? "You both love" : "You both can't stand"} {andNames(m.shared)}.
+        </span>
+      </p>
+    );
+  };
+  return (
+    <section className="matches" aria-label="Cookie twins">
+      {ballots.map((b) => {
+        const { twin, grinch } = cookieMatches(contest, b, rows);
+        return (
+          <div key={b.ballotId} className="matches-one">
+            {ballots.length > 1 && <p className="matches-for">{b.name}</p>}
+            {line(twin, "twin")}
+            {line(grinch, "grinch")}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -387,6 +449,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
       <div className={`results-layout${wide && hasPanel ? " with-panel" : ""}`}>
       <main className="wrap results-wrap" id="main">
         <Achievements contest={contest} ballots={ballots} />
+        <CookieMatches contest={contest} ballots={ballots} version={results?.version} />
         {!hasPanel && runLaunch}
         {playing && <ReindeerRun players={ballots.map((b) => ({ id: b.ballotId, name: b.name }))} onClose={closeGame} />}
         {/* Phones: the results come first; the ballots on this device fold into one small row. */}

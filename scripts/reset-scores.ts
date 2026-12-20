@@ -3,7 +3,7 @@
 //   npm run reset-scores -- [--remote]                          show every score (changes nothing)
 //   npm run reset-scores -- [--remote] --name "Mia"             show Mia's scores
 //   npm run reset-scores -- [--remote] --name "Mia" --yes       delete Mia's scores (both modes)
-//   npm run reset-scores -- [--remote] --mode beginner --yes    delete everyone's Beginner scores
+//   npm run reset-scores -- [--remote] --mode beginner --yes    delete everyone's Beginner scores (modes: beginner, normal, insane)
 //   npm run reset-scores -- [--remote] --yes                    delete EVERY score
 //
 // Without --yes it only shows what it would delete. There is no undo.

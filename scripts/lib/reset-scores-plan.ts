@@ -14,7 +14,7 @@ export function parseScoreFilter(flags: Map<string, string | true>): ScoreFilter
   const name = flags.get("name");
   const mode = flags.get("mode");
   if (name === true || (typeof name === "string" && !name.trim())) return "--name needs a person's name, like --name \"Mia\".";
-  if (mode === true || (mode !== undefined && !isRunMode(mode))) return "--mode must be beginner or normal.";
+  if (mode === true || (mode !== undefined && !isRunMode(mode))) return "--mode must be beginner, normal or insane.";
   return { name: name as string | undefined, mode: mode as RunMode | undefined };
 }
 

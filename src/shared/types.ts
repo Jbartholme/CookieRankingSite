@@ -86,7 +86,7 @@ export interface MyBallotDto {
 }
 
 // ---- Reindeer Run (mini game) ----
-export type RunModeName = "beginner" | "normal";
+export type RunModeName = "beginner" | "normal" | "insane";
 export interface RunBoardRow {
   name: string;
   value: number;

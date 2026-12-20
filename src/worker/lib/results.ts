@@ -128,6 +128,23 @@ export function computeResults(input: ComputeInput): ResultsDto {
 }
 
 /** The cookie names on each list, in rank order. The only thing Santa ever sees. */
+/** How many cookies at the top of a list Santa's line is about (the podium). */
+export const VERDICT_LEADERS = 3;
+
+/** The podium of each list, best first: what Santa's line talks about. */
+export function listLeaders(r: ResultsDto): Record<ListId, string[]> {
+  const n = listNames(r);
+  return {
+    classics_nice: n.classics_nice.slice(0, VERDICT_LEADERS),
+    classics_naughty: n.classics_naughty.slice(0, VERDICT_LEADERS),
+    newcomers_nice: n.newcomers_nice.slice(0, VERDICT_LEADERS),
+    newcomers_naughty: n.newcomers_naughty.slice(0, VERDICT_LEADERS),
+  };
+}
+
+/** Which line-up a cached line was written for. A line is shown only while its podium is unchanged. */
+export const leadersKey = (leaders: string[]) => `podium:${leaders.join("|")}`;
+
 export function listNames(r: ResultsDto): Record<ListId, string[]> {
   return {
     classics_nice: r.classics.nice.map((c) => c.name),

@@ -697,3 +697,14 @@ html.printing body { background: #fff; color: #000; }
 .votes-link a + a { margin-left: 14px; }
 .lede.thing-note { font-style: italic; opacity: 0.9; max-width: 62ch; }
 .lede + .lede { margin-top: 8px; }
+
+/* Cookie Twin / Cookie Grinch (Results.tsx, twins.ts). */
+.matches { display: grid; gap: 10px; margin: 0 0 20px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1.5px dashed var(--gold); }
+.matches-one + .matches-one { border-top: 1px solid rgba(127, 127, 127, 0.25); padding-top: 10px; }
+.matches-for { margin: 0 0 4px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.match { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 6px; }
+.match:last-child { margin-bottom: 0; }
+.match-icon { font-size: 22px; line-height: 1.2; }
+.match-name { font-family: var(--font-display); font-weight: 400; font-size: 1.15em; }
+.match-grinch .match-name { color: #38761d; }
+.match-none { opacity: 0.7; font-size: 14px; }

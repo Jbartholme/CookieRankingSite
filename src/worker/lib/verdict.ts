@@ -1,9 +1,8 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../db/schema";
 import type { ListId, ResultsDto } from "../../shared/types";
-import { sha256Hex } from "./crypto";
 import { getDb } from "./data";
-import { listNames } from "./results";
+import { leadersKey, listLeaders } from "./results";
 import { verdictIsValid } from "./verdict-check";
 
 // Santa's verdict: one short, funny line per list, from Workers AI.
@@ -74,7 +73,9 @@ export function cleanVerdict(raw: unknown): string | null {
 const lastAttempt = new Map<string, number>();
 
 /**
- * Regenerates any list whose cookie line-up changed, at most once per 10 minutes per list.
+ * Regenerates any list whose podium (top 3) changed, at most once per 10 minutes per list.
+ * Until a new line is written, the results show a plain line built from the current podium,
+ * so the text under a list never describes an old line-up.
  * Meant to run in ctx.waitUntil so results are never delayed. Returns true if any line changed.
  */
 export async function refreshVerdicts(
@@ -87,14 +88,14 @@ export async function refreshVerdicts(
   if (env.VERDICTS_ENABLED !== "1" || !ai) return false;
   const db = getDb(env.DB);
   const cached = await db.select().from(schema.verdictCache).where(eq(schema.verdictCache.contestId, contestId)).all();
-  const names = listNames(results);
+  const names = listLeaders(results);
   const allCookies = [...results.classics.all, ...results.newcomers.all].map((c) => c.name);
   let changed = false;
 
   for (const listId of Object.keys(names) as ListId[]) {
     const list = names[listId];
     if (list.length === 0) continue; // empty list: fixed line, no model call
-    const inputHash = await sha256Hex(JSON.stringify(list));
+    const inputHash = leadersKey(list);
     const row = cached.find((c) => c.listId === listId);
     if (row?.inputHash === inputHash) continue;
     if (row && now.getTime() - Date.parse(row.createdAt) < REGEN_EVERY_MS) continue;

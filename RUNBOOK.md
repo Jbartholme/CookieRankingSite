@@ -126,7 +126,7 @@ To use your MP3 (license must allow a public website; ~128 kbps, under 5 MB, tri
 
 ## 6. Closing and cleanup (automatic)
 
-Voting closes at the end of 12/26/2026 Pacific (`2026-12-27T07:59:59Z`). The server refuses votes
+Voting closes at the end of 12/31/2026 Pacific (`2027-01-01T07:59:59Z`). The server refuses votes
 after that on its own. The hourly job then freezes the final results, forgets IP hashes, and
 30 days later blanks names. Check it ran:
 

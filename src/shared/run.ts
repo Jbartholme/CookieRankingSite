@@ -1,17 +1,21 @@
 // Reindeer Run rules shared by the game (client) and the score check (Worker), so they can't drift apart.
 
-/** Beginner is slow and forgiving (for little kids); Normal starts fast and keeps getting harder. */
-export type RunMode = "beginner" | "normal";
-export const RUN_MODES: RunMode[] = ["beginner", "normal"];
-export const isRunMode = (m: unknown): m is RunMode => m === "beginner" || m === "normal";
+/**
+ * Beginner is slow and forgiving (for little kids). Normal is in between. Insane starts fast and
+ * keeps getting harder (it was "Normal" until 12/19; those scores moved to Insane in migration 0006).
+ */
+export type RunMode = "beginner" | "normal" | "insane";
+export const RUN_MODES: RunMode[] = ["beginner", "normal", "insane"];
+export const isRunMode = (m: unknown): m is RunMode => m === "beginner" || m === "normal" || m === "insane";
 
 /** Top scroll speed in units a second (2 units make 1 meter), start speed and speed-up per second. */
 export const RUN_SPEED: Record<RunMode, { start: number; max: number; accel: number }> = {
   beginner: { start: 5.5, max: 8, accel: 0.04 },
-  normal: { start: 11, max: 28, accel: 0.45 },
+  normal: { start: 7.5, max: 16, accel: 0.12 },
+  insane: { start: 11, max: 28, accel: 0.45 },
 };
 /** The fastest an honest run can cover ground, in meters a second, with a little slack. */
-export const RUN_MAX_METERS_PER_SEC: Record<RunMode, number> = { beginner: 4.5, normal: 14.5 };
+export const RUN_MAX_METERS_PER_SEC: Record<RunMode, number> = { beginner: 4.5, normal: 8.5, insane: 14.5 };
 /** Cookies appear at most ~2 per meter, and a Sprinkle Star doubles each one. */
 export const RUN_MAX_COOKIES_PER_METER = 4;
 export const RUN_COOKIE_SLACK = 8;
