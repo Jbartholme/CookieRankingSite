@@ -14,6 +14,8 @@ export interface VoterPicksDto {
   bottom: PickedCookieDto[];
   /** Every newcomer, always in the same (A to Z) order, with this voter's Keep or Trash. */
   newcomers: (PickedCookieDto & { choice: "keep" | "trash" | "na" | null })[];
+  /** Sent or last changed between 11 PM and 3 AM Pacific (the Midnight Snacker achievement). */
+  lateNight?: boolean;
 }
 
 export type ListId = "classics_nice" | "classics_naughty" | "newcomers_nice" | "newcomers_naughty";
@@ -83,6 +85,8 @@ export interface MyBallotDto {
   ballotId: string;
   name: string;
   picks: Record<string, Choice>;
+  /** Sent or last changed between 11 PM and 3 AM Pacific (the Midnight Snacker achievement). */
+  lateNight?: boolean;
 }
 
 // ---- Reindeer Run (mini game) ----

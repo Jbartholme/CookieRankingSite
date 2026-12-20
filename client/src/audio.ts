@@ -321,9 +321,9 @@ class Music {
     this.timer = window.setInterval(laugh, 1700);
   }
 
-  private ho(at: number, dur: number, pitch: number) {
+  private ho(at: number, dur: number, pitch: number, out: AudioNode | null = this.bus) {
     const ctx = this.ctx!;
-    if (!this.bus) return;
+    if (!out) return;
     // "h": a tiny burst of filtered noise.
     if (!this.noise) {
       const len = Math.floor(ctx.sampleRate * 0.25);
@@ -339,7 +339,7 @@ class Music {
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.25, at);
     ng.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
-    n.connect(bp).connect(ng).connect(this.bus);
+    n.connect(bp).connect(ng).connect(out);
     n.start(at);
     n.stop(at + 0.07);
     // "oh": square wave sliding down, through a low-pass so it sounds round, not buzzy.
@@ -355,7 +355,7 @@ class Music {
     g.gain.linearRampToValueAtTime(0.9, at + 0.05);
     g.gain.setValueAtTime(0.9, at + 0.03 + dur * 0.6);
     g.gain.linearRampToValueAtTime(0, at + 0.03 + dur);
-    osc.connect(lp).connect(g).connect(this.bus);
+    osc.connect(lp).connect(g).connect(out);
     osc.start(at + 0.03);
     osc.stop(at + 0.04 + dur);
   }
@@ -419,6 +419,66 @@ class Music {
       this.nextTime += dur;
       this.noteIndex++;
     }
+  }
+
+  /**
+   * Midnight on Christmas: the Jingle Bells chorus on bright bell tones, with a sleigh-bell shimmer.
+   * Plays at its own level, only when sound is on.
+   */
+  jingleBells() {
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled) return;
+    if (ctx.state === "suspended") void ctx.resume();
+    const out = ctx.createGain();
+    out.gain.value = 0.16;
+    out.connect(ctx.destination);
+    const f = (n: string) => ({ C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C6: 1046.5 })[n]!;
+    // [note, beats]: the public-domain chorus, "Jingle bells, jingle bells, jingle all the way..."
+    const tune: [string, number][] = [
+      ["E5", 1], ["E5", 1], ["E5", 2], ["E5", 1], ["E5", 1], ["E5", 2], ["E5", 1], ["G5", 1], ["C5", 1.5], ["D5", 0.5], ["E5", 4],
+      ["F5", 1], ["F5", 1], ["F5", 1.5], ["F5", 0.5], ["F5", 1], ["E5", 1], ["E5", 1], ["E5", 0.5], ["E5", 0.5], ["E5", 1], ["D5", 1], ["D5", 1], ["E5", 1], ["D5", 2], ["G5", 2],
+    ];
+    const beat = 0.24;
+    let t = ctx.currentTime + 0.05;
+    for (const [n, b] of tune) {
+      for (const [mult, vol] of [[1, 0.6], [2, 0.2], [3.01, 0.08]] as const) {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f(n) * mult;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + Math.max(0.3, b * beat * 1.6));
+        o.connect(g).connect(out);
+        o.start(t);
+        o.stop(t + b * beat * 1.7 + 0.05);
+      }
+      // Sleigh bells: a tiny high noise tick on each note.
+      const tick = ctx.createOscillator();
+      tick.type = "square";
+      tick.frequency.value = f("C6") * 4;
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0.03, t);
+      tg.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+      tick.connect(tg).connect(out);
+      tick.start(t);
+      tick.stop(t + 0.07);
+      t += b * beat;
+    }
+    window.setTimeout(() => out.disconnect(), (t - ctx.currentTime + 1) * 1000);
+  }
+
+  /** One "Ho, ho, ho!" for the Santa flyover Easter egg. Only when sound is on. */
+  hoHoHoOnce() {
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled) return;
+    if (ctx.state === "suspended") void ctx.resume();
+    const out = ctx.createGain();
+    out.gain.value = 0.25;
+    out.connect(ctx.destination);
+    const t = ctx.currentTime + 0.05;
+    [0, 0.32, 0.64].forEach((d, i) => this.ho(t + d, i === 2 ? 0.42 : 0.24, 1 - i * 0.06, out));
+    window.setTimeout(() => out.disconnect(), 2000);
   }
 
   /**

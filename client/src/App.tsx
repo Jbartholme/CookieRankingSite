@@ -15,6 +15,7 @@ import { DalaPeek } from "./components/DalaPeek";
 import { SkyChase } from "./components/SkyChase";
 import { SecretCredits } from "./components/SecretCredits";
 import { Snow } from "./components/Snow";
+import { FooterEggs, SeasonBanner } from "./components/Eggs";
 
 // One page, no reloads, so the music never stops between screens.
 type View = "boot" | "ballot" | "snow" | "santa" | "results" | "error";
@@ -198,6 +199,7 @@ export function App() {
 
   return (
     <>
+      {view !== "santa" && <SeasonBanner />}
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -273,6 +275,7 @@ export function App() {
         {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
         <a href="/votes">Who voted for what</a> · <a href="/achievements">Who unlocked what</a> · <a href="/audio/CREDITS.md">Music credits</a>
         {view !== "santa" && <SecretCredits />}
+        {view !== "santa" && <FooterEggs />}
       </footer>
       {(view === "ballot" || view === "results") && <SkyChase key={view} />}
       <MusicToggle />

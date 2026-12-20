@@ -16,13 +16,16 @@ const BUTTER = ["Sandbakkels", "Scotch Shortbread", "Sparkling Butter Toffee"];
 const SWEATER = ["London Fog", "Lemon Tea Squares", "Scotch Shortbread"];
 const CITRUS = ["Chocolate Orange", "Cranberry Orange Shortbread", "Lemon Tea Squares"];
 
-export type Side = "top" | "bottom";
+export type Side = "top" | "bottom" | "bonus";
+export const sideLabel = (s: Side) => (s === "top" ? "Top" : s === "bottom" ? "Bottom" : "Bonus");
 /** liked = Top classics + Kept newcomers; disliked = Bottom classics + Trashed newcomers. */
 export interface Stats {
   liked: Set<string>;
   disliked: Set<string>;
   kept: number;
   trashed: number;
+  /** Ballot sent or changed between 11 PM and 3 AM Pacific. */
+  lateNight?: boolean;
 }
 const MIN_RATED = 3;
 export interface Achievement {
@@ -194,6 +197,17 @@ export const ACHIEVEMENTS: Achievement[] = [
     cookies: { list: BUTTER, from: "disliked" },
     test: (s) => count(s.disliked, BUTTER) >= 2,
   },
+  // ---- Bonus ----
+  {
+    id: "snacker",
+    side: "bonus",
+    title: "Midnight Snacker",
+    icon: "🌙",
+    message: "{name}, you voted between 11 PM and 3 AM. Nobody judges a midnight cookie run. Okay, Santa does a little.",
+    more: "The fridge light is the best light for cookie decisions.",
+    sign: "Love, the cookie jar (which heard you open it)",
+    test: (s) => s.lateNight === true,
+  },
 ];
 
 /** The achievements one ballot earned, in list order (Top ones first). */
@@ -211,13 +225,14 @@ export function earnedByRow(row: VoterPicksDto): Achievement[] {
     disliked: new Set([...row.bottom.map((c) => c.name), ...trashed]),
     kept: kept.length,
     trashed: trashed.length,
+    lateNight: row.lateNight,
   };
   return ACHIEVEMENTS.filter((a) => a.test(s));
 }
 
 function statsFor(contest: ContestDto, b: MyBallotDto): Stats {
   const byId = new Map(contest.cookies.map((k) => [k.id, k]));
-  const s: Stats = { liked: new Set(), disliked: new Set(), kept: 0, trashed: 0 };
+  const s: Stats = { liked: new Set(), disliked: new Set(), kept: 0, trashed: 0, lateNight: b.lateNight };
   for (const [id, ch] of Object.entries(b.picks)) {
     const cookie = byId.get(id);
     if (!cookie) continue;

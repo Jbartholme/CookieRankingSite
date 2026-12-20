@@ -5,6 +5,7 @@ import { z } from "zod";
 import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
 import { isRunMode, RUN_MODES, runProblem, type RunMode } from "../shared/run";
+import { lateNightBallot } from "../shared/late-night";
 import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
@@ -266,6 +267,10 @@ export function createApp(deps: Deps) {
       ballotId: id,
       name: voters.find((v) => v.id === id)?.nameDisplay ?? "",
       picks: Object.fromEntries(votes.filter((v) => v.voterId === id).map((v) => [v.cookieId, v.choice])),
+      lateNight: (() => {
+        const v = voters.find((x) => x.id === id);
+        return lateNightBallot(v?.createdAt, v?.updatedAt);
+      })(),
     }));
     return c.json(out);
   });
@@ -324,7 +329,7 @@ export function createApp(deps: Deps) {
     const contest = await getCurrentContest(db);
     if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
     const voters = await db
-      .select({ id: schema.voter.id, name: schema.voter.nameDisplay })
+      .select({ id: schema.voter.id, name: schema.voter.nameDisplay, createdAt: schema.voter.createdAt, updatedAt: schema.voter.updatedAt })
       .from(schema.voter)
       .where(eq(schema.voter.contestId, contest.id))
       .all();
@@ -355,7 +360,7 @@ export function createApp(deps: Deps) {
           // A skipped "not shipped to everyone" newcomer isn't worth a blank chip.
           .filter((k) => k.choice || !k.limited)
           .map(({ limited: _limited, ...k }) => k);
-        return { name: v.name ?? "(removed)", top: pick("top"), bottom: pick("bottom"), newcomers };
+        return { name: v.name ?? "(removed)", top: pick("top"), bottom: pick("bottom"), newcomers, lateNight: lateNightBallot(v.createdAt, v.updatedAt) };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
     return c.json(rows);
