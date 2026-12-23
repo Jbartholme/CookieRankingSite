@@ -5,6 +5,10 @@ export interface SeedCookie {
   key: string;
   grp: "classic" | "newcomer";
   name: string;
+  /** Optional one-liner shown under the name. */
+  description?: string;
+  /** Not shipped to every household (shows a note; a limited newcomer is optional to rate). */
+  limited?: boolean;
 }
 export interface SeedFile {
   slug: string;
@@ -14,7 +18,7 @@ export interface SeedFile {
 }
 export interface CurrentState {
   contest: { id: string; title: string; closes_at: string; is_current: number } | null;
-  cookies: { id: string; key: string; grp: string; name: string; vote_count: number }[];
+  cookies: { id: string; key: string; grp: string; name: string; description: string; limited?: number; vote_count: number }[];
   otherCurrentSlugs: string[];
 }
 export interface SeedPlan {
@@ -41,6 +45,9 @@ export function validateSeed(raw: unknown): SeedFile {
     if (!/^[a-z0-9-]+$/.test(c.key ?? "")) problems.push(`bad key "${c.key}" (lowercase letters, digits, dashes)`);
     if (c.grp !== "classic" && c.grp !== "newcomer") problems.push(`cookie "${c.key}": grp must be classic or newcomer`);
     if (!c.name || typeof c.name !== "string" || c.name.trim() !== c.name) problems.push(`cookie "${c.key}": name is missing or has extra spaces`);
+    if (c.description !== undefined && (typeof c.description !== "string" || c.description.length > 80))
+      problems.push(`cookie "${c.key}": description must be text, 80 characters at most`);
+    if (c.limited !== undefined && typeof c.limited !== "boolean") problems.push(`cookie "${c.key}": limited must be true or false`);
     if (keys.has(c.key)) problems.push(`duplicate key "${c.key}"`);
     if (names.has(c.name?.toLowerCase())) problems.push(`duplicate name "${c.name}"`);
     keys.add(c.key);
@@ -119,12 +126,22 @@ export function planSeed(seed: SeedFile, current: CurrentState, opts: { force?: 
     const old = existing.get(c.key);
     if (!old) {
       statements.push(
-        `INSERT INTO cookie (id, contest_id, key, grp, name) VALUES (${sqlStr(newId())}, ${sqlStr(contestId)}, ${sqlStr(c.key)}, ${sqlStr(c.grp)}, ${sqlStr(c.name)});`,
+        `INSERT INTO cookie (id, contest_id, key, grp, name, description, limited) VALUES (${sqlStr(newId())}, ${sqlStr(contestId)}, ${sqlStr(c.key)}, ${sqlStr(c.grp)}, ${sqlStr(c.name)}, ${sqlStr(c.description ?? "")}, ${c.limited ? 1 : 0});`,
       );
       changes.push(`add ${c.grp} "${c.name}" (${c.key})`);
-    } else if (old.grp !== c.grp) {
-      statements.push(`UPDATE cookie SET grp = ${sqlStr(c.grp)} WHERE id = ${sqlStr(old.id)};`);
-      changes.push(`move "${c.name}" to ${c.grp}`);
+    } else {
+      if (old.grp !== c.grp) {
+        statements.push(`UPDATE cookie SET grp = ${sqlStr(c.grp)} WHERE id = ${sqlStr(old.id)};`);
+        changes.push(`move "${c.name}" to ${c.grp}`);
+      }
+      if ((old.description ?? "") !== (c.description ?? "")) {
+        statements.push(`UPDATE cookie SET description = ${sqlStr(c.description ?? "")} WHERE id = ${sqlStr(old.id)};`);
+        changes.push(`description of "${c.name}": "${c.description ?? ""}"`);
+      }
+      if (!!old.limited !== !!c.limited) {
+        statements.push(`UPDATE cookie SET limited = ${c.limited ? 1 : 0} WHERE id = ${sqlStr(old.id)};`);
+        changes.push(`"${c.name}": ${c.limited ? "not shipped to everyone" : "shipped to everyone"}`);
+      }
     }
   }
 
@@ -138,6 +155,8 @@ export const stateQueries = (slug: string) => ({
      , c.key AS key
      , c.grp AS grp
      , c.name AS name
+     , c.description AS description
+     , c.limited AS limited
      , (SELECT COUNT(*) FROM vote AS v WHERE v.cookie_id = c.id) AS vote_count
   FROM cookie AS c
   JOIN contest AS ct ON ct.id = c.contest_id

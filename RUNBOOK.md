@@ -12,9 +12,9 @@ npx wrangler login          # opens a browser to sign in to Cloudflare
 
 ## 1. Before deploying (Cloudflare dashboard)
 
-1. **Turnstile:** create a widget for `cookies.kyngrove.com` (Invisible or Managed). Copy the
+1. **Turnstile:** create a widget for `thecookiething.com` (Invisible or Managed). Copy the
    **site key** into `wrangler.jsonc` under `vars.TURNSTILE_SITE_KEY`. Keep the **secret key** for step 2.
-2. **Web Analytics:** turn it on for the `cookies.kyngrove.com` hostname. If the dashboard asks for a
+2. **Web Analytics:** turn it on for the `thecookiething.com` hostname. If the dashboard asks for a
    JS beacon instead, follow the comment in `client/index.html` and set `WEB_ANALYTICS_BEACON` to `"1"`.
 3. **Confirm on Cloudflare's pricing pages** (not stated here as facts): Turnstile is free at this volume,
    how far back D1 Time Travel reaches on your plan, cron triggers are on your plan, Durable Objects
@@ -49,15 +49,51 @@ npm run deploy
 ```
 
 `npm run deploy` builds the client and creates the Durable Object, the AI binding, the hourly cron
-and the `cookies.kyngrove.com` custom domain from `wrangler.jsonc`. The `*.workers.dev` address it
+and the `thecookiething.com` custom domain from `wrangler.jsonc`. The `*.workers.dev` address it
 prints is the fallback.
 
 **Never commit secrets.** This repo is public. Secrets live only in Cloudflare (`wrangler secret put`)
 and in your local `.dev.vars`, which git ignores.
 
-## 3. Rename a cookie (e.g. Newcomer 1)
+## 2b. Preview the results page with pretend votes
 
-Edit its `"name"` in `contests/2026-christmas.json` (leave `"key"` alone), then:
+Results only show to people who have voted. To see the page before anyone has:
+
+```
+npm run demo -- --remote            # adds 18 pretend ballots named Demo Elf 1, Demo Elf 2, ...
+```
+
+Open the site, tap **I already voted**, enter `Demo Elf 1`. **Before you share the link with family:**
+
+```
+npm run demo -- --remote --clear    # removes only the pretend ballots; real ones are never touched
+```
+
+## 2c. Start fresh (wipe all test ballots)
+
+```
+npm run reset-votes -- --remote          # shows how many ballots there are and who voted; changes nothing
+npm run reset-votes -- --remote --yes    # deletes EVERY ballot, real and pretend. No undo.
+```
+
+Contest, cookies, photos and music stay. Then, on every phone or computer that voted before, open
+`https://thecookiething.com/reset`. It forgets that device's ballots and saved draft, so the site
+treats it as a brand-new voter. (`/reset` never deletes anything from the database.)
+
+## 2d. Wipe Reindeer Run scores
+
+```
+npm run reset-scores -- --remote                         # lists every score; changes nothing
+npm run reset-scores -- --remote --name "Mia" --yes      # deletes only Mia's scores (both modes)
+npm run reset-scores -- --remote --mode beginner --yes   # deletes everyone's Beginner scores (or --mode normal)
+npm run reset-scores -- --remote --yes                   # deletes EVERY score. No undo.
+```
+
+Leave off `--yes` to see exactly what would go. Ballots and votes are never touched. (`reset-votes --yes` also clears all scores.)
+
+## 3. Rename a cookie or change its description
+
+Edit its `"name"` or `"description"` (one short line, 80 characters max) in `contests/2026-christmas.json` (leave `"key"` alone), then:
 
 ```
 npm run seed -- --remote contests/2026-christmas.json
@@ -70,8 +106,8 @@ The seed refuses to delete a cookie that has votes unless you add `--force`. Add
 ## 4. Add or swap a photo
 
 ```
-npm run photo -- --remote --contest 2026-christmas --cookie "Krumkake" ./krumkake.jpg
-npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkake.jpg or newcomer-1.jpg
+npm run photo -- --remote --contest 2026-christmas --cookie "Krumkaka" ./krumkaka.jpg
+npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files named like Krumkaka.jpg or havreflarn.jpg
 ```
 
 Photos are resized to 900 px, stripped of location data, and given a new address each time, so the
@@ -90,7 +126,7 @@ To use your MP3 (license must allow a public website; ~128 kbps, under 5 MB, tri
 
 ## 6. Closing and cleanup (automatic)
 
-Voting closes at the end of 12/26/2026 Pacific (`2026-12-27T07:59:59Z`). The server refuses votes
+Voting closes at the end of 12/31/2026 Pacific (`2027-01-01T07:59:59Z`). The server refuses votes
 after that on its own. The hourly job then freezes the final results, forgets IP hashes, and
 30 days later blanks names. Check it ran:
 
@@ -112,7 +148,7 @@ The timestamp is UTC: 10:00 AM Pacific on 12/20 is `2026-12-20T18:00:00Z`.
 
 ## 8. Print the QR page
 
-Open `https://cookies.kyngrove.com/print`, press **Print this page** (US Letter). The QR code points at
+Open `https://thecookiething.com/print`, press **Print this page** (US Letter). The QR code points at
 `vars.PUBLIC_URL` in `wrangler.jsonc`; if the custom domain isn't ready, set it to the workers.dev
 address and redeploy.
 

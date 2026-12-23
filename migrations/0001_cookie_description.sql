@@ -1,0 +1,1 @@
+ALTER TABLE `cookie` ADD `description` text DEFAULT '' NOT NULL;

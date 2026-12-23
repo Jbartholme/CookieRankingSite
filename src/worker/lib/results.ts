@@ -17,9 +17,9 @@ export interface ComputeInput {
   verdicts?: Partial<Record<ListId, string | null>>;
 }
 
-// A cookie needs at least this many Top+Bottom mentions to land on a Classics list,
-// so one lone vote can never decide anything.
-export const MIN_MENTIONS = 3;
+// A cookie lands on a Classics list as soon as it has any Top or Bottom and its net isn't zero.
+// (It used to need 3 mentions, which left the lists nearly empty with a handful of family ballots.)
+export const MIN_MENTIONS = 1;
 
 const empty: Tally = { top: 0, bottom: 0, keep: 0, trash: 0 };
 
@@ -45,7 +45,7 @@ function rank<T extends { rank: number | null; tie: boolean }>(rows: T[], sameKe
 export function computeResults(input: ComputeInput): ResultsDto {
   const { cookies, tallies, ballots } = input;
 
-  // Classics use net score. With ~30 voters each giving only 3 Top and 3 Bottom
+  // Classics use net score. With ~30 voters each giving only 3 to 5 Top and Bottom
   // across 23 cookies, a "50% of voters" rule could almost never trigger.
   const classics: ClassicRow[] = cookies
     .filter((c) => c.grp === "classic")
@@ -88,22 +88,24 @@ export function computeResults(input: ComputeInput): ResultsDto {
         photoUrl: c.photoUrl,
         keep: t.keep,
         trash: t.trash,
-        keepPct: ballots > 0 ? t.keep / ballots : 0,
-        trashPct: ballots > 0 ? t.trash / ballots : 0,
+        // Out of the ballots that rated this cookie: a ballot sent before a newcomer joined the plate
+        // never rated it, so dividing by every ballot would keep it off both lists.
+        keepPct: t.keep + t.trash > 0 ? t.keep / (t.keep + t.trash) : 0,
+        trashPct: t.keep + t.trash > 0 ? t.trash / (t.keep + t.trash) : 0,
         rank: null,
         tie: false,
       };
     })
     .sort(byName);
 
-  // Compare counts, not floats: keep/ballots > 1/2  <=>  2*keep > ballots.
-  // Strictly more than half, so exactly 50% is on neither list, and no cookie can be on both.
+  // More Keeps than Trashes (out of the ballots that rated it) is Nice; more Trashes is Naughty.
+  // An even split is on neither list, and no cookie can be on both.
   const newNice = rank(
-    newcomers.filter((r) => 2 * r.keep > ballots).sort((a, b) => b.keep - a.keep || byName(a, b)),
+    newcomers.filter((r) => r.keep > r.trash).sort((a, b) => b.keep - a.keep || byName(a, b)),
     (a, b) => a.keep === b.keep,
   );
   const newNaughty = rank(
-    newcomers.filter((r) => 2 * r.trash > ballots).sort((a, b) => b.trash - a.trash || byName(a, b)),
+    newcomers.filter((r) => r.trash > r.keep).sort((a, b) => b.trash - a.trash || byName(a, b)),
     (a, b) => a.trash === b.trash,
   );
   const newListed = new Set([...newNice, ...newNaughty].map((r) => r.id));
@@ -126,6 +128,23 @@ export function computeResults(input: ComputeInput): ResultsDto {
 }
 
 /** The cookie names on each list, in rank order. The only thing Santa ever sees. */
+/** How many cookies at the top of a list Santa's line is about (the podium). */
+export const VERDICT_LEADERS = 3;
+
+/** The podium of each list, best first: what Santa's line talks about. */
+export function listLeaders(r: ResultsDto): Record<ListId, string[]> {
+  const n = listNames(r);
+  return {
+    classics_nice: n.classics_nice.slice(0, VERDICT_LEADERS),
+    classics_naughty: n.classics_naughty.slice(0, VERDICT_LEADERS),
+    newcomers_nice: n.newcomers_nice.slice(0, VERDICT_LEADERS),
+    newcomers_naughty: n.newcomers_naughty.slice(0, VERDICT_LEADERS),
+  };
+}
+
+/** Which line-up a cached line was written for. A line is shown only while its podium is unchanged. */
+export const leadersKey = (leaders: string[]) => `podium:${leaders.join("|")}`;
+
 export function listNames(r: ResultsDto): Record<ListId, string[]> {
   return {
     classics_nice: r.classics.nice.map((c) => c.name),

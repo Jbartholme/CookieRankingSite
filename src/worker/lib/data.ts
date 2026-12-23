@@ -1,3 +1,5 @@
+import { leadersKey, listLeaders } from "./results";
+import { safeVerdict } from "./verdict-check";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
@@ -29,7 +31,7 @@ export const photoUrl = (key: string | null) => (key ? `/img/${key}` : null);
 /** Cookies A to Z within each group, Classics first. Never includes anything about bakers. */
 export async function getCookies(db: Db, contestId: string): Promise<CookieDto[]> {
   const rows = await db.select().from(schema.cookie).where(eq(schema.cookie.contestId, contestId)).all();
-  const dto = rows.map((r) => ({ id: r.id, grp: r.grp, name: r.name, photoUrl: photoUrl(r.photoKey) }));
+  const dto = rows.map((r) => ({ id: r.id, grp: r.grp, name: r.name, description: r.description, photoUrl: photoUrl(r.photoKey), limited: !!r.limited }));
   return [...dto.filter((c) => c.grp === "classic").sort(byName), ...dto.filter((c) => c.grp === "newcomer").sort(byName)];
 }
 
@@ -95,14 +97,19 @@ export function withVerdicts(
     newcomers_naughty: r.newcomers.naughty,
   };
   const verdicts = { ...r.verdicts };
+  const names = listLeaders(r);
+  const allCookies = [...r.classics.all, ...r.newcomers.all].map((c) => c.name);
   for (const id of Object.keys(lists) as ListId[]) {
     if (lists[id]!.length === 0) {
       verdicts[id] = EMPTY_LIST_VERDICT;
       continue;
     }
-    // Keep the last good line even if the list just changed: a slightly stale joke beats a blank.
-    const hit = cached.find((c) => c.listId === id && (!hashes?.[id] || c.inputHash === hashes[id]));
-    verdicts[id] = hit?.text ?? null;
+    // A cached line is shown only while the podium it was written for is still the podium, and only
+    // if it names nothing but those cookies. Otherwise a plain line built from the current podium
+    // is shown, so the text always matches the cookies on top (a new joke follows within minutes).
+    const key = hashes?.[id] ?? leadersKey(names[id]);
+    const hit = cached.find((c) => c.listId === id && c.inputHash === key);
+    verdicts[id] = safeVerdict(id, hit?.text ?? null, names[id], allCookies);
   }
   return { ...r, verdicts };
 }

@@ -11,7 +11,11 @@ import { Dialog } from "./components/Dialog";
 import { MusicToggle } from "./components/MusicToggle";
 import { Results } from "./components/Results";
 import { Santa } from "./components/Santa";
+import { DalaPeek } from "./components/DalaPeek";
+import { SkyChase } from "./components/SkyChase";
+import { SecretCredits } from "./components/SecretCredits";
 import { Snow } from "./components/Snow";
+import { FooterEggs, SeasonBanner } from "./components/Eggs";
 
 // One page, no reloads, so the music never stops between screens.
 type View = "boot" | "ballot" | "snow" | "santa" | "results" | "error";
@@ -109,17 +113,18 @@ export function App() {
     })();
   }, [goResults]);
 
-  // Music: the 8-bit tune on the Santa screen, the main music elsewhere.
+  // Music: the 8-bit tune on the Santa screen, separate carol sets on voting and results.
   useEffect(() => {
-    music.setMode(view === "santa" ? "santa" : "main");
+    music.setMode(view === "santa" ? "santa" : view === "results" ? "results" : "ballot");
+    if (view === "snow") music.snowfall();
   }, [view]);
 
-  // ---- Santa screen: at least 3 s (1 s with reduced motion), and until results are in ----
+  // ---- Santa screen: Santa dances at least 4.5 s (1 s with reduced motion), and until results are in ----
   useEffect(() => {
     if (view !== "santa") return;
     let cancelled = false;
     (async () => {
-      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 3000)]);
+      const [r] = await Promise.all([pendingResults.current ?? api.results().catch(() => null), sleep(reduced ? 1000 : 4500)]);
       if (cancelled) return;
       if (r) setInitialResults(r);
       setView("results");
@@ -194,6 +199,7 @@ export function App() {
 
   return (
     <>
+      {view !== "santa" && <SeasonBanner />}
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -227,10 +233,10 @@ export function App() {
         <LiveResults
           contest={contest}
           initial={initialResults}
-          canEdit={mine.length > 0}
+          ballots={mine}
           recoveryLink={recoveryLink}
           onDismissLink={() => setRecoveryLink(null)}
-          onChangeVotes={() => (mine.length > 1 ? setDialog("choose") : mine[0] && edit(mine[0]))}
+          onEdit={edit}
           onVoteAnother={voteAnother}
         />
       )}
@@ -239,6 +245,7 @@ export function App() {
           onClose={() => setDialog(null)}
           onViewer={() => {
             setDialog(null);
+            window.scrollTo(0, 0); // the link sits at the bottom of the ballot; start results at the top
             void goResults();
           }}
           onClaimed={async () => {
@@ -265,8 +272,12 @@ export function App() {
         </Dialog>
       )}
       <footer className="foot">
-        <a href="/audio/CREDITS.md">Music credits</a>
+        {view !== "santa" && <DalaPeek from="top" delay={3} spot="foot-left" />}
+        <a href="/votes">Who voted for what</a> · <a href="/achievements">Who unlocked what</a> · <a href="/audio/CREDITS.md">Music credits</a>
+        {view !== "santa" && <SecretCredits />}
+        {view !== "santa" && <FooterEggs />}
       </footer>
+      {(view === "ballot" || view === "results") && <SkyChase key={view} />}
       <MusicToggle />
     </>
   );
