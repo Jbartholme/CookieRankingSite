@@ -58,6 +58,7 @@ export async function runClosingJob(env: Env, now: Date): Promise<ClosingReport>
           WHERE contest_id = ?`,
       ).bind(contest.id),
       env.DB.prepare(`DELETE FROM verdict_cache WHERE contest_id = ?`).bind(contest.id),
+      env.DB.prepare(`UPDATE fmk_play SET name = NULL WHERE contest_id = ?`).bind(contest.id),
       env.DB.prepare(`UPDATE contest SET purged_at = ? WHERE id = ? AND purged_at IS NULL`).bind(nowIso, contest.id),
     ]);
     report.purged = true;

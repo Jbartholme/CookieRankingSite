@@ -6,7 +6,7 @@ import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
 import { isRunMode, RUN_MODES, runProblem, type RunMode } from "../shared/run";
 import { lateNightBallot } from "../shared/late-night";
-import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard } from "../shared/types";
+import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard, type FmkResultsDto, type FmkPlayDto } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
@@ -39,6 +39,12 @@ const ballotSchema = z.object({
 const claimSchema = z.object({ token: z.string().min(10).max(200) });
 const runStartSchema = z.object({ ballotId: z.string().min(1).max(64), mode: z.enum(["beginner", "normal", "insane"]).default("normal") });
 const runFinishSchema = z.object({ runId: z.string().min(1).max(64), cookies: z.number().int().min(0).max(100_000), meters: z.number().int().min(0).max(100_000) });
+const fmkSchema = z.object({
+  name: z.string().max(200).optional(),
+  fuck: z.string().min(1).max(64),
+  marry: z.string().min(1).max(64),
+  kill: z.string().min(1).max(64),
+});
 const lookupSchema = z.object({ name: z.string().max(200) });
 
 const err = (c: Ctx, status: 400 | 403 | 404 | 409 | 410 | 429 | 503, error: string, message: string) =>
@@ -114,6 +120,11 @@ export function createApp(deps: Deps) {
     await next();
   });
   app.use("*", securityHeaders());
+  // The secret FMK pages stay out of search engines (nothing links to them either).
+  app.use("*", async (c, next) => {
+    await next();
+    if (new URL(c.req.url).pathname.toLowerCase().startsWith("/fmk") && c.res.status !== 101) c.res.headers.set("X-Robots-Tag", "noindex");
+  });
   // Same-origin JSON only. 16 KB is plenty for a ballot of ~30 cookies.
   app.use("/api/*", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "too_large", message: "That request is too big." }, 413) }));
   app.use("/api/*", async (c, next) => {
@@ -489,6 +500,61 @@ export function createApp(deps: Deps) {
       players: (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM run_best WHERE contest_id = ? AND mode = ?`).bind(contest.id, mode).first<{ n: number }>())?.n ?? 0,
     });
     const out = Object.fromEntries(await Promise.all(RUN_MODES.map(async (m) => [m, await modeBoard(m)]))) as RunBoardDto;
+    return c.json(out);
+  });
+
+  // ---- The secret /FMK game ----
+  // Nothing on the site links here. Plays live in their own table and never touch the ballots.
+  app.post("/api/fmk", async (c) => {
+    const body = await readJson(c, fmkSchema);
+    if (!body) return err(c, 400, "bad_request", "That round didn't look right. Please reload and try again.");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const now = c.var.deps.now();
+    if (!(await hit(c.env.DB, "fmk", await ipHash(c.req.raw, c.env.IP_SALT), now))) {
+      return err(c, 429, "rate_limited", "Whoa, slow down! Take a cookie break and try again in a bit.");
+    }
+    const ids = [body.fuck, body.marry, body.kill];
+    if (new Set(ids).size !== 3) return err(c, 400, "bad_round", "Three different cookies, one each.");
+    const known = new Set((await getCookies(db, contest.id)).map((k) => k.id));
+    if (!ids.every((id) => known.has(id))) return err(c, 400, "bad_round", "That round includes a cookie that isn't in this contest. Please reload the page.");
+    const name = cleanDisplayName(body.name ?? "");
+    if (name && displayNameError(name)) return err(c, 400, "bad_name", displayNameError(name)!);
+    await c.env.DB
+      .prepare(`INSERT INTO fmk_play (id, contest_id, name, fuck_id, marry_id, kill_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .bind(crypto.randomUUID(), contest.id, name || null, body.fuck, body.marry, body.kill, now.toISOString())
+      .run();
+    c.header("Cache-Control", "no-store");
+    return c.json({ ok: true });
+  });
+
+  app.get("/api/fmk/results", async (c) => {
+    c.header("Cache-Control", "no-store");
+    c.header("X-Robots-Tag", "noindex");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const cookies = await getCookies(db, contest.id);
+    const byId = new Map(cookies.map((k) => [k.id, k]));
+    const count = async (col: "fuck_id" | "marry_id" | "kill_id") =>
+      new Map(
+        (
+          await c.env.DB.prepare(`SELECT ${col} AS id, COUNT(*) AS n FROM fmk_play WHERE contest_id = ? GROUP BY ${col}`).bind(contest.id).all<{ id: string; n: number }>()
+        ).results.map((r) => [r.id, r.n]),
+      );
+    const [f, m, k] = await Promise.all([count("fuck_id"), count("marry_id"), count("kill_id")]);
+    const rounds = (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM fmk_play WHERE contest_id = ?`).bind(contest.id).first<{ n: number }>())?.n ?? 0;
+    const { results } = await c.env.DB
+      .prepare(`SELECT name, fuck_id, marry_id, kill_id, created_at FROM fmk_play WHERE contest_id = ? ORDER BY created_at DESC LIMIT 30`)
+      .bind(contest.id)
+      .all<{ name: string | null; fuck_id: string; marry_id: string; kill_id: string; created_at: string }>();
+    const pick = (id: string) => ({ name: byId.get(id)?.name ?? "(removed)", photoUrl: byId.get(id)?.photoUrl ?? null });
+    const out: FmkResultsDto = {
+      rounds,
+      cookies: cookies.map((x) => ({ id: x.id, name: x.name, photoUrl: x.photoUrl, fuck: f.get(x.id) ?? 0, marry: m.get(x.id) ?? 0, kill: k.get(x.id) ?? 0 })),
+      recent: results.map((r): FmkPlayDto => ({ name: r.name, fuck: pick(r.fuck_id), marry: pick(r.marry_id), kill: pick(r.kill_id), at: r.created_at })),
+    };
     return c.json(out);
   });
 

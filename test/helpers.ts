@@ -13,7 +13,7 @@ export const testEnv = env as unknown as Env;
 
 export async function resetDb() {
   await env.DB.batch(
-    ["run_best", "run_session", "vote", "voter", "result_snapshot", "verdict_cache", "rate_limit", "cookie", "contest"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
+    ["fmk_play", "run_best", "run_session", "vote", "voter", "result_snapshot", "verdict_cache", "rate_limit", "cookie", "contest"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
 }
 
