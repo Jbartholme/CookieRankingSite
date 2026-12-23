@@ -160,3 +160,28 @@ export const runBest = sqliteTable(
     index("run_best_meters_idx").on(t.contestId, t.mode, t.bestMeters),
   ],
 );
+
+// The secret /FMK game. Each row is one finished round: three cookies, one per door verdict.
+// Kept apart from ballots, so it never touches the real vote.
+export const fmkPlay = sqliteTable(
+  "fmk_play",
+  {
+    id: text("id").primaryKey(),
+    contestId: text("contest_id")
+      .notNull()
+      .references(() => contest.id, { onDelete: "cascade" }),
+    // Optional contestant name; null shows as "Mystery contestant".
+    name: text("name"),
+    fuckId: text("fuck_id")
+      .notNull()
+      .references(() => cookie.id, { onDelete: "cascade" }),
+    marryId: text("marry_id")
+      .notNull()
+      .references(() => cookie.id, { onDelete: "cascade" }),
+    killId: text("kill_id")
+      .notNull()
+      .references(() => cookie.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("fmk_play_contest_idx").on(t.contestId, t.createdAt)],
+);

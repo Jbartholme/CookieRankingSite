@@ -6,6 +6,8 @@ import { Trophies } from "./components/Trophies";
 import { Votes } from "./components/Votes";
 import { Eggs } from "./components/Eggs";
 import { Secrets } from "./components/Secrets";
+import { Fmk } from "./fmk/Fmk";
+import { FmkResults } from "./fmk/FmkResults";
 import "./styles.css";
 
 // /print is the printable QR page (no music). /votes is the "who voted for what" page,
@@ -22,14 +24,17 @@ if (new URLSearchParams(location.search).has("fresh")) {
   history.replaceState(null, "", "/");
 }
 
+// /FMK and /FMK/results are secret: nothing links to them. Case does not matter.
 const route = location.pathname.replace(/\/$/, "");
+const secretRoute = route.toLowerCase();
 const isPrint = route === "/print";
 document.documentElement.classList.toggle("printing", isPrint);
 
-const page = isPrint ? <Print /> : route === "/votes" ? <Votes /> : route === "/achievements" ? <Trophies /> : route === "/secrets" ? <Secrets /> : <App />;
+const isFmk = secretRoute === "/fmk" || secretRoute === "/fmk/results";
+const page = secretRoute === "/fmk" ? <Fmk /> : secretRoute === "/fmk/results" ? <FmkResults /> : isPrint ? <Print /> : route === "/votes" ? <Votes /> : route === "/achievements" ? <Trophies /> : route === "/secrets" ? <Secrets /> : <App />;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {page}
-    {!isPrint && <Eggs />}
+    {!isPrint && !isFmk && <Eggs />}
   </StrictMode>,
 );

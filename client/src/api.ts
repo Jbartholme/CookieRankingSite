@@ -1,4 +1,4 @@
-import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto } from "../../src/shared/types";
+import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto, FmkResultsDto } from "../../src/shared/types";
 
 export class ApiError extends Error {
   constructor(
@@ -38,5 +38,7 @@ export const api = {
   runStart: (ballotId: string, mode: "beginner" | "normal" | "insane") => call<{ ok: true; runId: string }>("POST", "/api/run/start", { ballotId, mode }),
   runFinish: (runId: string, cookies: number, meters: number) => call<RunFinishDto>("POST", "/api/run/finish", { runId, cookies, meters }),
   runBoard: () => call<RunBoardDto>("GET", "/api/run/leaderboard"),
+  fmkPlay: (body: { name: string; fuck: string; marry: string; kill: string }) => call<{ ok: true }>("POST", "/api/fmk", body),
+  fmkResults: () => call<FmkResultsDto>("GET", "/api/fmk/results"),
   votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),
 };

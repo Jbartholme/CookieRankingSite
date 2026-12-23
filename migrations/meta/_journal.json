@@ -50,6 +50,13 @@
       "when": 1797800000000,
       "tag": "0006_run_insane_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798005555620,
+      "tag": "0007_fmk_play",
+      "breakpoints": true
     }
   ]
 }

@@ -116,3 +116,30 @@ export interface RunFinishDto {
   rankMeters: number;
   players: number;
 }
+
+// ---- The secret /FMK game ----
+
+export interface FmkCookieTally {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  fuck: number;
+  marry: number;
+  kill: number;
+}
+
+export interface FmkPlayDto {
+  /** null when the contestant left the name blank (or it was purged). */
+  name: string | null;
+  fuck: { name: string; photoUrl: string | null };
+  marry: { name: string; photoUrl: string | null };
+  kill: { name: string; photoUrl: string | null };
+  at: string;
+}
+
+export interface FmkResultsDto {
+  rounds: number;
+  cookies: FmkCookieTally[];
+  /** Newest first, at most 30. */
+  recent: FmkPlayDto[];
+}
