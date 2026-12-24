@@ -7,6 +7,7 @@ import { tapForSanta } from "../eggs/santa";
 import { DalaHorse, DalaPeek } from "./DalaPeek";
 import { ReindeerChase } from "./ReindeerChase";
 import { ReindeerRun } from "./ReindeerRun";
+import { OPEN_RUN, RUN_READY, takeRunFlag } from "../gameBus";
 import { useWide } from "./Ballot";
 import { sprinkleBurst } from "../sprinkles";
 import { cardText, earnedBy, sideLabel } from "../achievements";
@@ -358,6 +359,17 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
   const [copied, setCopied] = useState(false);
   const [playing, setPlaying] = useState(false);
   const closeGame = useCallback(() => setPlaying(false), []);
+  useEffect(() => {
+    // The site menu starts the run too (from another page it sends people here with the flag set).
+    const open = () => setPlaying(true);
+    window.addEventListener(OPEN_RUN, open);
+    if (takeRunFlag()) open();
+    RUN_READY.on = true;
+    return () => {
+      RUN_READY.on = false;
+      window.removeEventListener(OPEN_RUN, open);
+    };
+  }, []);
   const wide = useWide();
   const closed = (results?.status ?? contest.status) === "closed";
   const v = (id: ListId) => results?.verdicts[id] ?? null;

@@ -5,6 +5,7 @@ import { Print } from "./components/Print";
 import { Trophies } from "./components/Trophies";
 import { Votes } from "./components/Votes";
 import { Eggs } from "./components/Eggs";
+import { SiteMenu } from "./components/SiteMenu";
 import { Secrets } from "./components/Secrets";
 import { Fmk } from "./fmk/Fmk";
 import { FmkResults } from "./fmk/FmkResults";
@@ -36,5 +37,6 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {page}
     {!isPrint && !isFmk && <Eggs />}
+    {!isPrint && !isFmk && <SiteMenu />}
   </StrictMode>,
 );

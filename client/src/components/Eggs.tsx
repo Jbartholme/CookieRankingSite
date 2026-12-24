@@ -426,9 +426,17 @@ export function SeasonBanner() {
 export const ingredients = (name: string) => ({ "data-ingredients": fakeIngredients(name) });
 
 /** The footer's hidden things: a tiny cookie (game), the soup clock, shake and tilt, and a link to /secrets. */
+export const OPEN_CATCH = "cookie:catch";
+
 export function FooterEggs() {
   const [game, setGame] = useState(false);
   const [clock, setClock] = useState(false);
+  useEffect(() => {
+    // The site menu and /secrets open the same game.
+    const open = () => setGame(true);
+    window.addEventListener(OPEN_CATCH, open);
+    return () => window.removeEventListener(OPEN_CATCH, open);
+  }, []);
   const [, tick] = useState(0);
   const [motion, setMotion] = useState(motionOn());
   const supported = motionSupported();
