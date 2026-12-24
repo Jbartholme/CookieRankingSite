@@ -69,3 +69,11 @@ export function cookieMatches(contest: ContestDto, b: MyBallotDto, rows: VoterPi
     });
   return { twin: best(me, others, "top"), grinch: best(me, others, "bottom") };
 }
+
+/** Twin and grinch for one /api/votes-style row among all the other rows (used by the private admin table). */
+export function matchesForRow(row: VoterPicksDto, rows: VoterPicksDto[]): { twin: CookieMatch | null; grinch: CookieMatch | null } {
+  const side = (r: VoterPicksDto) => ({ top: r.top.map((c) => c.name), bottom: r.bottom.map((c) => c.name) });
+  const others = rows.filter((r) => r !== row).map((r) => ({ name: r.name, ...side(r) }));
+  const me = side(row);
+  return { twin: best(me, others, "top"), grinch: best(me, others, "bottom") };
+}

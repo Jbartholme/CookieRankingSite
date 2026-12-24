@@ -842,3 +842,9 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .secret h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .secret p { margin: 0 0 4px; font-size: 14px; }
 .secrets-tip { font-size: 13px; }
+
+/* /admin: Jordan's private table */
+.admin-key { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 24px 0; }
+.admin-key input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; min-width: 240px; }
+.admin-board td.admin-wide { min-width: 170px; max-width: 280px; font-size: 14px; vertical-align: top; }
+.admin-clicks { margin: 0; padding-left: 16px; }

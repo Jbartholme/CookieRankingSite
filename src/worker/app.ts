@@ -22,6 +22,7 @@ import {
 } from "./lib/session";
 import { verifyTurnstile } from "./lib/turnstile";
 import { qrSvg } from "./lib/qr";
+import { TRACK_IDS, type ActivityDto, type AdminRowDto } from "../shared/track";
 import { securityHeaders } from "./lib/headers";
 
 type AppEnv = AppEnvBase;
@@ -45,6 +46,7 @@ const fmkSchema = z.object({
   marry: z.string().min(1).max(64),
   kill: z.string().min(1).max(64),
 });
+const trackSchema = z.object({ event: z.enum(TRACK_IDS) });
 const lookupSchema = z.object({ name: z.string().max(200) });
 
 const err = (c: Ctx, status: 400 | 403 | 404 | 409 | 410 | 429 | 503, error: string, message: string) =>
@@ -123,7 +125,7 @@ export function createApp(deps: Deps) {
   // The secret FMK pages stay out of search engines (nothing links to them either).
   app.use("*", async (c, next) => {
     await next();
-    if (new URL(c.req.url).pathname.toLowerCase().startsWith("/fmk") && c.res.status !== 101) c.res.headers.set("X-Robots-Tag", "noindex");
+    if (/^\/(fmk|admin)/.test(new URL(c.req.url).pathname.toLowerCase()) && c.res.status !== 101) c.res.headers.set("X-Robots-Tag", "noindex");
   });
   // Same-origin JSON only. 16 KB is plenty for a ballot of ~30 cookies.
   app.use("/api/*", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "too_large", message: "That request is too big." }, 413) }));
@@ -556,6 +558,84 @@ export function createApp(deps: Deps) {
       recent: results.map((r): FmkPlayDto => ({ name: r.name, fuck: pick(r.fuck_id), marry: pick(r.marry_id), kill: pick(r.kill_id), at: r.created_at })),
     };
     return c.json(out);
+  });
+
+  // ---- POST /api/track: one page visit or Easter egg found, counted per device ----
+  // Only devices that already have a ballot cookie are counted (so it lines up with a ballot).
+  app.post("/api/track", async (c) => {
+    const body = await readJson(c, trackSchema);
+    if (!body) return c.json({ ok: false }, 400);
+    const session = await readBallotSession(c);
+    if (!session) return c.json({ ok: true, counted: false });
+    const now = c.var.deps.now();
+    if (!(await hit(c.env.DB, "track", await ipHash(c.req.raw, c.env.IP_SALT), now))) return c.json({ ok: true, counted: false });
+    const iso = now.toISOString();
+    await c.env.DB
+      .prepare(
+        `INSERT INTO activity (device_hash, event, count, first_at, last_at) VALUES (?, ?, 1, ?, ?)
+         ON CONFLICT (device_hash, event) DO UPDATE SET count = count + 1, last_at = excluded.last_at`,
+      )
+      .bind(await sha256Hex(session.d), body.event, iso, iso)
+      .run();
+    return c.json({ ok: true, counted: true });
+  });
+
+  // ---- GET /api/admin/table: everything about every voter, for Jordan only ----
+  // Locked by the ADMIN_KEY secret (sent in the X-Admin-Key header). Without the secret the page does not exist.
+  app.get("/api/admin/table", async (c) => {
+    c.header("Cache-Control", "no-store");
+    c.header("X-Robots-Tag", "noindex");
+    const key = c.env.ADMIN_KEY;
+    const sent = c.req.header("X-Admin-Key") ?? "";
+    if (!key || key.length < 8) return err(c, 404, "not_found", "Not found.");
+    // Compare hashes so the check takes the same time wherever the first difference is.
+    if ((await sha256Hex(sent)) !== (await sha256Hex(key))) {
+      if (!(await hit(c.env.DB, "admin", await ipHash(c.req.raw, c.env.IP_SALT), c.var.deps.now()))) {
+        return err(c, 429, "rate_limited", "Too many tries. Please wait a bit.");
+      }
+      return err(c, 403, "bad_key", "That key doesn't match.");
+    }
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const voters = await db.select().from(schema.voter).where(eq(schema.voter.contestId, contest.id)).all();
+    const cookies = await getCookies(db, contest.id);
+    const nameOf = new Map(cookies.map((k) => [k.id, k.name]));
+    const newcomerList = cookies.filter((k) => k.grp === "newcomer");
+    const votes = (await c.env.DB.prepare(`SELECT voter_id, cookie_id, choice FROM vote WHERE voter_id IN (SELECT id FROM voter WHERE contest_id = ?)`).bind(contest.id).all<{ voter_id: string; cookie_id: string; choice: Choice }>()).results;
+    const acts = (await c.env.DB.prepare(`SELECT device_hash, event, count, first_at, last_at FROM activity`).all<{ device_hash: string; event: string; count: number; first_at: string; last_at: string }>()).results;
+    const runs = (await c.env.DB.prepare(`SELECT voter_id, mode, best_cookies, best_meters, plays FROM run_best WHERE contest_id = ?`).bind(contest.id).all<{ voter_id: string; mode: string; best_cookies: number; best_meters: number; plays: number }>()).results;
+    const perDevice = new Map<string, number>();
+    for (const v of voters) if (v.deviceHash) perDevice.set(v.deviceHash, (perDevice.get(v.deviceHash) ?? 0) + 1);
+    const rows: AdminRowDto[] = voters
+      .map((v) => {
+        const mine = votes.filter((x) => x.voter_id === v.id);
+        const list = (ch: Choice) => mine.filter((x) => x.choice === ch).map((x) => nameOf.get(x.cookie_id) ?? "?").sort((a, b) => a.localeCompare(b));
+        const choiceOf = new Map(mine.map((x) => [x.cookie_id, x.choice]));
+        return {
+          id: v.id,
+          name: v.nameDisplay ?? "(removed)",
+          createdAt: v.createdAt,
+          updatedAt: v.updatedAt,
+          top: list("top"),
+          bottom: list("bottom"),
+          newcomers: newcomerList
+            .map((k) => {
+              const ch = choiceOf.get(k.id);
+              return { name: k.name, limited: k.limited, choice: ch === "keep" || ch === "trash" || ch === "na" ? ch : null };
+            })
+            .filter((k) => k.choice || !k.limited)
+            .map(({ limited: _l, ...k }) => k),
+          lateNight: lateNightBallot(v.createdAt, v.updatedAt) === true,
+          sharedDevice: !!v.deviceHash && (perDevice.get(v.deviceHash) ?? 0) > 1,
+          activity: acts
+            .filter((a) => v.deviceHash && a.device_hash === v.deviceHash)
+            .map((a): ActivityDto => ({ event: a.event, count: a.count, firstAt: a.first_at, lastAt: a.last_at })),
+          run: runs.filter((r) => r.voter_id === v.id).map((r) => ({ mode: r.mode, bestCookies: r.best_cookies, bestMeters: r.best_meters, plays: r.plays })),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return c.json(rows);
   });
 
   // ---- GET /api/results ----
