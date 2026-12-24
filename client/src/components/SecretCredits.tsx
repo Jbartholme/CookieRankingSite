@@ -8,6 +8,24 @@ import { sprinkleBurst } from "../sprinkles";
 const PIN = ["e..........e", "eeccccccccee", "eeccccccccee", "e..........e"];
 const PIN_COLORS: Record<string, string> = { e: "#7a4a2a", c: "#e2c08d" };
 
+/** The credits roll, shared by the footer rolling pin and the site menu. */
+export function CreditsDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="You found the secret credits!" onClose={onClose}>
+      <div className="credits">
+        <p className="credits-kicker">Starring</p>
+        {CREDITS.map((s) => (
+          <section key={s.title}>
+            <h3>{s.title}</h3>
+            <ul>{s.names.map((n) => <li key={n}>{n}</li>)}</ul>
+          </section>
+        ))}
+        <p className="credits-end">No cookies were harmed in the making of this vote. (Okay, a lot were eaten.)</p>
+      </div>
+    </Dialog>
+  );
+}
+
 export function SecretCredits() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -36,20 +54,7 @@ export function SecretCredits() {
           {PIN.flatMap((row, y) => [...row].map((c, x) => (PIN_COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={PIN_COLORS[c]} /> : null)))}
         </svg>
       </button>
-      {open && (
-        <Dialog title="You found the secret credits!" onClose={() => setOpen(false)}>
-          <div className="credits">
-            <p className="credits-kicker">Starring</p>
-            {CREDITS.map((s) => (
-              <section key={s.title}>
-                <h3>{s.title}</h3>
-                <ul>{s.names.map((n) => <li key={n}>{n}</li>)}</ul>
-              </section>
-            ))}
-            <p className="credits-end">No cookies were harmed in the making of this vote. (Okay, a lot were eaten.)</p>
-          </div>
-        </Dialog>
-      )}
+      {open && <CreditsDialog onClose={() => setOpen(false)} />}
     </>
   );
 }
