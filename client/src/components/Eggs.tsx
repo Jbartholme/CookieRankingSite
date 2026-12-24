@@ -7,6 +7,7 @@ import { fakeIngredients } from "../eggs/ingredients";
 import { keyToStep, konamiStep, swipeToStep } from "../eggs/konami";
 import { disableMotion, enableMotion, initMotion, motionOn, motionSupported, onMotionChange, watchShake, watchTilt } from "../eggs/motion";
 import { SANTA_EVENT } from "../eggs/santa";
+import { track } from "../track";
 import { CookieCatch } from "./CookieCatch";
 
 // The Easter eggs. Every one is listed on the hidden /secrets page (Secrets.tsx).
@@ -92,7 +93,10 @@ export function Eggs() {
       if (!step) return;
       const r = konamiStep(progress, step);
       progress = r.progress;
-      if (r.done) cookieRain();
+      if (r.done) {
+        track("egg_konami");
+        cookieRain();
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -119,6 +123,7 @@ export function Eggs() {
     const onMove = (e: MouseEvent) => {
       if (e.shiftKey && !prefersReducedMotion()) {
         setGinger({ x: e.clientX, y: e.clientY });
+        track("egg_sprinkles");
         sprinkleTrail(e.clientX, e.clientY);
       } else setGinger((g) => (g ? null : g));
     };
@@ -132,6 +137,7 @@ export function Eggs() {
       e.preventDefault();
       // On a phone a long press opens this menu too: that press is a bite, not a grab.
       if (lastTouch) return;
+      track("egg_grandpa");
       bubble(e.clientX, e.clientY, "Hands off, that one's for Grandpa.");
     };
 
@@ -140,6 +146,7 @@ export function Eggs() {
     const onOver = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest?.("[data-ingredients]") as HTMLElement | null;
       if (!el) return;
+      track("egg_ingredients");
       tip?.remove();
       tip = document.createElement("div");
       tip.className = "egg-tip";
@@ -172,6 +179,7 @@ export function Eggs() {
       const timer = window.setTimeout(() => {
         const n = Math.min(4, Number(el.dataset.bites ?? 0) + 1);
         el.dataset.bites = String(n);
+        track("egg_bite");
         el.classList.remove("bitten-1", "bitten-2", "bitten-3", "bitten-4");
         el.classList.add(`bitten-${n}`);
         if (n === 4) bubble(e.clientX, e.clientY, "Only crumbs left. Who did this?");
@@ -197,6 +205,7 @@ export function Eggs() {
     };
 
     const onSanta = () => {
+      track("egg_santa");
       setFlying((n) => n + 1);
       music.hoHoHoOnce();
     };
@@ -237,7 +246,10 @@ export function Eggs() {
 
   useEffect(() => {
     if (!motion) return;
-    return watchShake(crumble);
+    return watchShake(() => {
+      track("egg_shake");
+      crumble();
+    });
   }, [motion]);
 
   useEffect(() => {
@@ -445,7 +457,10 @@ export function FooterEggs() {
   return (
     <>
       <span className="foot-eggs">
-        <button type="button" className="egg-btn egg-cookie-btn" aria-label="Secret cookie game" title="?" onClick={() => setGame(true)}>
+        <button type="button" className="egg-btn egg-cookie-btn" aria-label="Secret cookie game" title="?" onClick={() => {
+            track("egg_catch");
+            setGame(true);
+          }}>
           <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
             <circle cx="10" cy="10" r="9" fill="#d99a4e" />
             <circle cx="7" cy="7" r="1.6" fill="#4e2c16" />

@@ -1,3 +1,4 @@
+import { track } from "../track";
 import { useEffect, useState } from "react";
 import { CREDITS } from "../credits";
 import { Dialog } from "./Dialog";
@@ -29,6 +30,7 @@ export function SecretCredits() {
         title="?"
         onClick={(e) => {
           sprinkleBurst(e.currentTarget, 18);
+          track("egg_credits");
           setOpen(true);
         }}
       >

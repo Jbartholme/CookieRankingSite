@@ -1,3 +1,4 @@
+import type { AdminRowDto } from "../../src/shared/track";
 import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto, FmkResultsDto } from "../../src/shared/types";
 
 export class ApiError extends Error {
@@ -10,13 +11,13 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: body === undefined && !extra ? undefined : { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -40,5 +41,6 @@ export const api = {
   runBoard: () => call<RunBoardDto>("GET", "/api/run/leaderboard"),
   fmkPlay: (body: { name: string; fuck: string; marry: string; kill: string }) => call<{ ok: true }>("POST", "/api/fmk", body),
   fmkResults: () => call<FmkResultsDto>("GET", "/api/fmk/results"),
+  adminTable: (key: string) => call<AdminRowDto[]>("GET", "/api/admin/table", undefined, { "X-Admin-Key": key }),
   votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),
 };
