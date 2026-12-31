@@ -871,3 +871,11 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .admin-highlights { margin: 0 0 18px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.5px dashed var(--gold); }
 .admin-highlights h2 { margin: 0 0 6px; font-size: 1.1rem; }
 .admin-highlights ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+/* Fun stats under the results lists */
+.fun-stats { margin: 28px 0 8px; }
+.fun-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.fun-card { display: flex; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1.5px dashed var(--gold); }
+.fun-icon { font-size: 26px; line-height: 1.1; }
+.fun-title { margin: 0 0 4px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.fun-text { font-size: 15px; line-height: 1.4; }
+.fun-pairs { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

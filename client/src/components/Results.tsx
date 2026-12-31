@@ -14,6 +14,7 @@ import { cardText, earnedBy, sideLabel } from "../achievements";
 import { load, save } from "../storage";
 import { api } from "../api";
 import { cookieMatches, type CookieMatch } from "../twins";
+import { FunStats } from "./FunStats";
 
 // Achievements already minimized on this device, as "<achievementId>:<ballotId>". The three
 // earlier achievements map onto these (Sprinkle Squad keeps its id "frankie"), so anyone who closed one keeps it closed.
@@ -530,6 +531,8 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
               <List title="Nice List" kind="nice" rows={results.newcomers.nice} verdict={v("newcomers_nice")} stats={(r) => newcomerStats(r, "keep")} empty="No newcomer has more Keeps than Trashes yet." />
               <List title="Naughty List" kind="naughty" rows={results.newcomers.naughty} verdict={v("newcomers_naughty")} stats={(r) => newcomerStats(r, "trash")} empty="No newcomer has more Trashes than Keeps yet." />
             </div>
+
+            <FunStats version={results.version} />
 
             <details className="more">
               <summary>See full standings</summary>

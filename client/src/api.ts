@@ -1,5 +1,5 @@
 import type { AdminFmkDto, AdminRowDto } from "../../src/shared/track";
-import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto, FmkResultsDto } from "../../src/shared/types";
+import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto, FmkResultsDto, StatsTimesDto } from "../../src/shared/types";
 
 export class ApiError extends Error {
   constructor(
@@ -44,4 +44,5 @@ export const api = {
   adminFmk: (key: string) => call<AdminFmkDto[]>("GET", "/api/admin/fmk", undefined, { "X-Admin-Key": key }),
   adminTable: (key: string) => call<AdminRowDto[]>("GET", "/api/admin/table", undefined, { "X-Admin-Key": key }),
   votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),
+  statsTimes: () => call<StatsTimesDto>("GET", "/api/stats/times"),
 };
