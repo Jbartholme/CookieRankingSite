@@ -16,6 +16,8 @@ export interface Env {
   COOKIE_SECRET: string;
   IP_SALT: string;
   TURNSTILE_SECRET: string;
+  /** Optional: unlocks the private /admin table. Without it the table does not exist. */
+  ADMIN_KEY?: string;
 }
 
 /**

@@ -5,9 +5,12 @@ import { Print } from "./components/Print";
 import { Trophies } from "./components/Trophies";
 import { Votes } from "./components/Votes";
 import { Eggs } from "./components/Eggs";
+import { SiteMenu } from "./components/SiteMenu";
 import { Secrets } from "./components/Secrets";
 import { Fmk } from "./fmk/Fmk";
 import { FmkResults } from "./fmk/FmkResults";
+import { Admin } from "./components/Admin";
+import { track } from "./track";
 import "./styles.css";
 
 // /print is the printable QR page (no music). /votes is the "who voted for what" page,
@@ -30,11 +33,15 @@ const secretRoute = route.toLowerCase();
 const isPrint = route === "/print";
 document.documentElement.classList.toggle("printing", isPrint);
 
-const isFmk = secretRoute === "/fmk" || secretRoute === "/fmk/results";
-const page = secretRoute === "/fmk" ? <Fmk /> : secretRoute === "/fmk/results" ? <FmkResults /> : isPrint ? <Print /> : route === "/votes" ? <Votes /> : route === "/achievements" ? <Trophies /> : route === "/secrets" ? <Secrets /> : <App />;
+const isFmk = secretRoute === "/fmk" || secretRoute === "/fmk/results" || secretRoute === "/admin";
+const page = secretRoute === "/fmk" ? <Fmk /> : secretRoute === "/fmk/results" ? <FmkResults /> : isPrint ? <Print /> : route === "/votes" ? <Votes /> : route === "/achievements" ? <Trophies /> : route === "/secrets" ? <Secrets /> : secretRoute === "/admin" ? <Admin /> : <App />;
+if (route === "/votes") track("page_votes");
+if (route === "/achievements") track("page_achievements");
+if (route === "/secrets") track("page_secrets");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {page}
     {!isPrint && !isFmk && <Eggs />}
+    {!isPrint && !isFmk && <SiteMenu />}
   </StrictMode>,
 );
