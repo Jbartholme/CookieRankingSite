@@ -867,3 +867,7 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .admin-key input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; min-width: 240px; }
 .admin-board td.admin-wide { min-width: 170px; max-width: 280px; font-size: 14px; vertical-align: top; }
 .admin-clicks { margin: 0; padding-left: 16px; }
+
+.admin-highlights { margin: 0 0 18px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.5px dashed var(--gold); }
+.admin-highlights h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.admin-highlights ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

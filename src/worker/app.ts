@@ -22,7 +22,7 @@ import {
 } from "./lib/session";
 import { verifyTurnstile } from "./lib/turnstile";
 import { qrSvg } from "./lib/qr";
-import { TRACK_IDS, type ActivityDto, type AdminRowDto } from "../shared/track";
+import { TRACK_IDS, type ActivityDto, type AdminFmkDto, type AdminRowDto } from "../shared/track";
 import { securityHeaders } from "./lib/headers";
 
 type AppEnv = AppEnvBase;
@@ -582,7 +582,8 @@ export function createApp(deps: Deps) {
 
   // ---- GET /api/admin/table: everything about every voter, for Jordan only ----
   // Locked by the ADMIN_KEY secret (sent in the X-Admin-Key header). Without the secret the page does not exist.
-  app.get("/api/admin/table", async (c) => {
+  // Both admin routes share one lock: the ADMIN_KEY secret, compared by hash, with a rate limit on wrong keys.
+  const adminLock = async (c: Context<AppEnv>): Promise<Response | null> => {
     c.header("Cache-Control", "no-store");
     c.header("X-Robots-Tag", "noindex");
     const key = c.env.ADMIN_KEY;
@@ -595,6 +596,12 @@ export function createApp(deps: Deps) {
       }
       return err(c, 403, "bad_key", "That key doesn't match.");
     }
+    return null;
+  };
+
+  app.get("/api/admin/table", async (c) => {
+    const locked = await adminLock(c);
+    if (locked) return locked;
     const db = getDb(c.env.DB);
     const contest = await getCurrentContest(db);
     if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
@@ -602,7 +609,7 @@ export function createApp(deps: Deps) {
     const cookies = await getCookies(db, contest.id);
     const nameOf = new Map(cookies.map((k) => [k.id, k.name]));
     const newcomerList = cookies.filter((k) => k.grp === "newcomer");
-    const votes = (await c.env.DB.prepare(`SELECT voter_id, cookie_id, choice FROM vote WHERE voter_id IN (SELECT id FROM voter WHERE contest_id = ?)`).bind(contest.id).all<{ voter_id: string; cookie_id: string; choice: Choice }>()).results;
+    const votes = (await c.env.DB.prepare(`SELECT voter_id, cookie_id, choice FROM vote WHERE voter_id IN (SELECT id FROM voter WHERE contest_id = ?) ORDER BY rowid`).bind(contest.id).all<{ voter_id: string; cookie_id: string; choice: Choice }>()).results;
     const acts = (await c.env.DB.prepare(`SELECT device_hash, event, count, first_at, last_at FROM activity`).all<{ device_hash: string; event: string; count: number; first_at: string; last_at: string }>()).results;
     const runs = (await c.env.DB.prepare(`SELECT voter_id, mode, best_cookies, best_meters, plays FROM run_best WHERE contest_id = ?`).bind(contest.id).all<{ voter_id: string; mode: string; best_cookies: number; best_meters: number; plays: number }>()).results;
     const perDevice = new Map<string, number>();
@@ -626,6 +633,9 @@ export function createApp(deps: Deps) {
             })
             .filter((k) => k.choice || !k.limited)
             .map(({ limited: _l, ...k }) => k),
+          // Rows were inserted in the order the picks were sent, so rowid order is that order. Only
+          // trustworthy for a ballot nobody has edited (an edit deletes and re-sends every pick).
+          pickOrder: v.createdAt === v.updatedAt ? mine.map((x) => ({ name: nameOf.get(x.cookie_id) ?? "?", choice: x.choice })) : null,
           lateNight: lateNightBallot(v.createdAt, v.updatedAt) === true,
           sharedDevice: !!v.deviceHash && (perDevice.get(v.deviceHash) ?? 0) > 1,
           activity: acts
@@ -636,6 +646,29 @@ export function createApp(deps: Deps) {
       })
       .sort((a, b) => a.name.localeCompare(b.name));
     return c.json(rows);
+  });
+
+  // ---- GET /api/admin/fmk: every FMK round with the name the player typed, for Jordan only ----
+  // FMK plays are not tied to a ballot or a device. Names are whatever was typed, so matching one to a voter is a guess.
+  app.get("/api/admin/fmk", async (c) => {
+    const locked = await adminLock(c);
+    if (locked) return locked;
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const nameOf = new Map((await getCookies(db, contest.id)).map((k) => [k.id, k.name]));
+    const { results } = await c.env.DB
+      .prepare(`SELECT name, fuck_id, marry_id, kill_id, created_at FROM fmk_play WHERE contest_id = ? ORDER BY created_at ASC`)
+      .bind(contest.id)
+      .all<{ name: string | null; fuck_id: string; marry_id: string; kill_id: string; created_at: string }>();
+    const out: AdminFmkDto[] = results.map((r) => ({
+      name: r.name,
+      fuck: nameOf.get(r.fuck_id) ?? "(removed)",
+      marry: nameOf.get(r.marry_id) ?? "(removed)",
+      kill: nameOf.get(r.kill_id) ?? "(removed)",
+      at: r.created_at,
+    }));
+    return c.json(out);
   });
 
   // ---- GET /api/results ----

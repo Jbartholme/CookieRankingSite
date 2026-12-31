@@ -37,10 +37,25 @@ export interface AdminRowDto {
   top: string[];
   bottom: string[];
   newcomers: { name: string; choice: "keep" | "trash" | "na" | null }[];
+  /**
+   * The picks in the order they were sent (the order they were tapped, as far as the ballot form
+   * keeps it). null when the ballot was edited after it was first sent: an edit reloads the picks
+   * and sends them again, so their order no longer says what was tapped first.
+   */
+  pickOrder: { name: string; choice: "top" | "bottom" | "keep" | "trash" | "na" }[] | null;
   lateNight: boolean;
   /** More than one ballot was made on this device, so "clicked around" is shared between them. */
   sharedDevice: boolean;
   /** Visits and egg finds recorded for this voter's device. Empty when nothing was recorded. */
   activity: ActivityDto[];
   run: { mode: string; bestCookies: number; bestMeters: number; plays: number }[];
+}
+
+/** One FMK round for the private admin page. The name is whatever the player typed (or null). */
+export interface AdminFmkDto {
+  name: string | null;
+  fuck: string;
+  marry: string;
+  kill: string;
+  at: string;
 }
