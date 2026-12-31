@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 
-const TITLE = "Christmas Cookie Vote 2026";
+const TITLE = "The Reed Christmas Cookie Thing 2026";
 const LINE = "Pick your favorites. Santa is checking the list twice.";
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -37,9 +37,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <rect width="1200" height="630" fill="#1d4a39"/>
   ${snow}
   <rect x="0" y="590" width="1200" height="40" fill="#a3283a"/>
-  <text x="80" y="150" font-family="DM Mono" font-size="26" letter-spacing="5" fill="#e0b25a">FAMILY COOKIE CONTEST</text>
+  <text x="80" y="150" font-family="DM Mono" font-size="26" letter-spacing="5" fill="#e0b25a">THE REED FAMILY</text>
   <text x="80" y="260" font-family="Young Serif" font-size="84" fill="#f2f7f3">Christmas</text>
-  <text x="80" y="355" font-family="Young Serif" font-size="84" fill="#f2f7f3">Cookie Vote</text>
+  <text x="80" y="355" font-family="Young Serif" font-size="84" fill="#f2f7f3">Cookie Thing</text>
   <text x="80" y="440" font-family="Young Serif" font-size="56" fill="#e0b25a">2026</text>
   <text x="80" y="505" font-family="DM Mono" font-size="24" fill="#c9d6ce">${LINE.split(". ")[0]}.</text>
   <text x="80" y="540" font-family="DM Mono" font-size="24" fill="#c9d6ce">${LINE.split(". ")[1]}</text>

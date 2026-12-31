@@ -1,8 +1,22 @@
 // Thin wrappers around the wrangler CLI so the scripts work against local (default) or --remote resources.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+
+const require = createRequire(import.meta.url);
+
+/**
+ * Command to run a CLI from this repo's node_modules with the current Node, e.g. bin("wrangler", "bin/wrangler.js").
+ * We never spawn npx/npm: on Windows those are .cmd files, and Node refuses to spawn .cmd files
+ * without a shell (spawnSync npx.cmd EINVAL). Running the package's JS entry with node works everywhere.
+ */
+export function bin(pkg: string, entry: string): [string, string] {
+  const dir = path.dirname(require.resolve(`${pkg}/package.json`));
+  return [process.execPath, path.join(dir, entry)];
+}
+export const WRANGLER = bin("wrangler", "bin/wrangler.js");
 
 export const DB_NAME = "cookie-vote";
 export const BUCKET = "cookie-vote-photos";
@@ -19,7 +33,7 @@ export function parseArgs(argv: string[]) {
     if (a.startsWith("--")) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run"].includes(key)) {
+      if (next !== undefined && !next.startsWith("--") && !["remote", "local", "force", "dry-run", "preview", "keep-bg", "list"].includes(key)) {
         flags.set(key, next);
         i++;
       } else flags.set(key, true);
@@ -29,8 +43,8 @@ export function parseArgs(argv: string[]) {
 }
 
 function wrangler(args: string[]): string {
-  const bin = process.platform === "win32" ? "npx.cmd" : "npx";
-  return execFileSync(bin, ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
+  const [node, cli] = WRANGLER;
+  return execFileSync(node, [cli, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
 }
 
 const where = (t: Target) => (t.remote ? "--remote" : "--local");
@@ -52,6 +66,10 @@ export function d1Exec(t: Target, statements: string[]): void {
 
 export function r2Put(t: Target, key: string, file: string, contentType: string): void {
   wrangler(["r2", "object", "put", `${BUCKET}/${key}`, "--file", file, "--content-type", contentType, where(t)]);
+}
+
+export function r2Delete(t: Target, key: string): void {
+  wrangler(["r2", "object", "delete", `${BUCKET}/${key}`, where(t)]);
 }
 
 export const label = (t: Target) => (t.remote ? "REMOTE (live site)" : "local (wrangler dev)");

@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../db/schema";
 import type { ListId, ResultsDto } from "../../shared/types";
-import { sha256Hex } from "./crypto";
 import { getDb } from "./data";
-import { listNames } from "./results";
+import { leadersKey, listLeaders } from "./results";
+import { verdictIsValid } from "./verdict-check";
 
 // Santa's verdict: one short, funny line per list, from Workers AI.
 // The model only ever sees the list's title and the cookie names on it, in rank order.
 // No voter names, no counts, no user free text.
 
-export const MAX_VERDICT_CHARS = 140;
+export const MAX_VERDICT_CHARS = 200;
 export const REGEN_EVERY_MS = 10 * 60 * 1000;
 
 const LIST_TITLES: Record<ListId, string> = {
@@ -30,11 +30,13 @@ export function buildPrompt(listId: ListId, names: string[]) {
       role: "system",
       content:
         "You are Santa Claus writing one short, warm, funny, family-friendly line about Christmas cookies. " +
-        "Talk only about the cookies. Never mention people. Reply with the line only: plain text, no quotes, no emoji, under 120 characters.",
+        "Talk only about the cookies. Never mention people. " +
+        "Only name cookies from the list you are given, spelled exactly as given; never name any other cookie. " +
+        "Reply with one complete sentence only: plain text, no quotes, no emoji, under 120 characters.",
     },
     {
       role: "user",
-      content: `Write one line for ${LIST_TITLES[listId]}. The cookies on it, best ranked first: ${names.join(", ")}.`,
+      content: `Write one line for ${LIST_TITLES[listId]}. The only cookies on it, best ranked first: ${names.join(", ")}.`,
     },
   ];
 }
@@ -55,7 +57,15 @@ export function cleanVerdict(raw: unknown): string | null {
     .trim()
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
     .trim();
-  if ([...s].length > MAX_VERDICT_CHARS) s = [...s].slice(0, MAX_VERDICT_CHARS - 1).join("").trimEnd() + "…";
+  // Never show a line cut off mid-sentence: keep whole sentences that fit, or nothing (then a
+  // plain line built from the real list is shown instead).
+  if ([...s].length > MAX_VERDICT_CHARS || !/[.!?]$/.test(s)) {
+    const fit = [...s].slice(0, MAX_VERDICT_CHARS).join("");
+    const end = Math.max(fit.lastIndexOf(". "), fit.lastIndexOf("! "), fit.lastIndexOf("? "));
+    if (/[.!?]$/.test(fit)) s = fit;
+    else if (end > 0) s = fit.slice(0, end + 1);
+    else return null;
+  }
   return s.length >= 3 ? s : null;
 }
 
@@ -63,7 +73,9 @@ export function cleanVerdict(raw: unknown): string | null {
 const lastAttempt = new Map<string, number>();
 
 /**
- * Regenerates any list whose cookie line-up changed, at most once per 10 minutes per list.
+ * Regenerates any list whose podium (top 3) changed, at most once per 10 minutes per list.
+ * Until a new line is written, the results show a plain line built from the current podium,
+ * so the text under a list never describes an old line-up.
  * Meant to run in ctx.waitUntil so results are never delayed. Returns true if any line changed.
  */
 export async function refreshVerdicts(
@@ -76,13 +88,14 @@ export async function refreshVerdicts(
   if (env.VERDICTS_ENABLED !== "1" || !ai) return false;
   const db = getDb(env.DB);
   const cached = await db.select().from(schema.verdictCache).where(eq(schema.verdictCache.contestId, contestId)).all();
-  const names = listNames(results);
+  const names = listLeaders(results);
+  const allCookies = [...results.classics.all, ...results.newcomers.all].map((c) => c.name);
   let changed = false;
 
   for (const listId of Object.keys(names) as ListId[]) {
     const list = names[listId];
     if (list.length === 0) continue; // empty list: fixed line, no model call
-    const inputHash = await sha256Hex(JSON.stringify(list));
+    const inputHash = leadersKey(list);
     const row = cached.find((c) => c.listId === listId);
     if (row?.inputHash === inputHash) continue;
     if (row && now.getTime() - Date.parse(row.createdAt) < REGEN_EVERY_MS) continue;
@@ -93,7 +106,9 @@ export async function refreshVerdicts(
 
     let text: string | null = null;
     try {
-      text = cleanVerdict(await ai.run(env.VERDICT_MODEL, { messages: buildPrompt(listId, list), max_tokens: 60 }));
+      text = cleanVerdict(await ai.run(env.VERDICT_MODEL, { messages: buildPrompt(listId, list), max_tokens: 100 }));
+      // Wrong-list or made-up cookies: don't cache it (the results show a plain line instead).
+      if (text && !verdictIsValid(text, list, allCookies)) text = null;
     } catch {
       text = null; // keep the last good line, or show nothing
     }

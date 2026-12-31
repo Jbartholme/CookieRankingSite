@@ -1,143 +1,174 @@
 {
   "slug": "2026-christmas",
-  "title": "Christmas Cookie Vote 2026",
-  "closes_at": "2026-12-27T07:59:59Z",
-  "_closes_at_note": "End of 12/26/2026 Pacific (23:59:59 PST) stored in UTC.",
+  "title": "The Reed Christmas Cookie Thing 2026",
+  "closes_at": "2027-01-01T07:59:59Z",
+  "_closes_at_note": "End of 12/31/2026 Pacific (23:59:59 PST; extended from 12/26 on 12/19) stored in UTC.",
   "cookies": [
     {
-      "key": "krumkake",
-      "grp": "classic",
-      "name": "Krumkake"
+      "key": "chocolate-orange",
+      "grp": "newcomer",
+      "name": "Chocolate Orange",
+      "description": "Chocolate with orange zing"
     },
     {
-      "key": "rosettes",
-      "grp": "classic",
-      "name": "Rosettes"
+      "key": "cornflake-clusters",
+      "grp": "newcomer",
+      "name": "Cornflake Clusters",
+      "description": "Chewy, crunchy, with sprinkles"
     },
     {
-      "key": "spritz",
-      "grp": "classic",
-      "name": "Spritz"
-    },
-    {
-      "key": "surprise-package",
-      "grp": "classic",
-      "name": "Surprise Package"
-    },
-    {
-      "key": "rock-a-byes",
-      "grp": "classic",
-      "name": "Rock-a-byes"
-    },
-    {
-      "key": "sugar-cutout-cookies",
-      "grp": "classic",
-      "name": "Sugar Cutout Cookies"
-    },
-    {
-      "key": "sandbaskles",
-      "grp": "classic",
-      "name": "Sandbaskles"
-    },
-    {
-      "key": "scotch-shortbread",
-      "grp": "classic",
-      "name": "Scotch Shortbread"
-    },
-    {
-      "key": "sparkling-butter-toffee",
-      "grp": "classic",
-      "name": "Sparkling Butter Toffee"
-    },
-    {
-      "key": "pinwheel",
-      "grp": "classic",
-      "name": "Pinwheel"
-    },
-    {
-      "key": "pecan-balls",
-      "grp": "classic",
-      "name": "Pecan Balls"
-    },
-    {
-      "key": "tassie",
-      "grp": "classic",
-      "name": "Tassie"
-    },
-    {
-      "key": "macaroons",
-      "grp": "classic",
-      "name": "Macaroons"
-    },
-    {
-      "key": "lemon-tea-squares",
-      "grp": "classic",
-      "name": "Lemon Tea Squares"
-    },
-    {
-      "key": "hot-chocolate-pinwheels",
-      "grp": "classic",
-      "name": "Hot Chocolate Pinwheels"
-    },
-    {
-      "key": "fudge-nut-cupcakes",
-      "grp": "classic",
-      "name": "Fudge Nut Cupcakes"
-    },
-    {
-      "key": "gingerbread",
-      "grp": "classic",
-      "name": "Gingerbread"
-    },
-    {
-      "key": "grinch-peppermint",
-      "grp": "classic",
-      "name": "Grinch - Peppermint"
-    },
-    {
-      "key": "oatmeal-scotchies",
-      "grp": "classic",
-      "name": "Oatmeal Scotchies"
+      "key": "orange-cranberry-shortbread",
+      "grp": "newcomer",
+      "name": "Cranberry Orange Shortbread",
+      "description": "Iced with tart cranberries"
     },
     {
       "key": "fudge",
       "grp": "classic",
-      "name": "Fudge"
+      "name": "Fudge",
+      "description": "Creamy chocolate squares"
     },
     {
-      "key": "crystal-butter",
+      "key": "fudge-nut-cupcakes",
       "grp": "classic",
-      "name": "Crystal Butter"
+      "name": "Fudge Nut Cupcakes",
+      "description": "Mini, fudgy & nutty"
     },
     {
-      "key": "orange-cranberry-shortbread",
+      "key": "gingerbread",
       "grp": "classic",
-      "name": "Orange Cranberry Shortbread"
+      "name": "Gingerbread",
+      "description": "Spiced with royal icing"
     },
     {
-      "key": "andes-chip-chocolate",
+      "key": "grinch-peppermint",
       "grp": "classic",
-      "name": "Andes Chip Chocolate"
+      "name": "Grinch",
+      "description": "Cool peppermint"
     },
     {
-      "key": "chocolate-orange",
+      "key": "havreflarn",
       "grp": "newcomer",
-      "name": "Chocolate Orange"
+      "name": "Havreflarn",
+      "description": "Lacy caramelized oat crisps"
+    },
+    {
+      "key": "hot-chocolate-pinwheels",
+      "grp": "classic",
+      "name": "Hot Chocolate Pinwheels",
+      "description": "Cocoa marshmallow swirl"
+    },
+    {
+      "key": "krumkake",
+      "grp": "classic",
+      "name": "Krumkaka",
+      "description": "Thin, crisp Norwegian cones",
+      "limited": true
+    },
+    {
+      "key": "ladylocks",
+      "grp": "newcomer",
+      "name": "Ladylocks",
+      "description": "Filled cream horn",
+      "limited": true
+    },
+    {
+      "key": "lemon-tea-squares",
+      "grp": "classic",
+      "name": "Lemon Tea Squares",
+      "description": "Lemon sandwiched in shortbread"
     },
     {
       "key": "london-fog",
       "grp": "newcomer",
-      "name": "London Fog"
+      "name": "London Fog",
+      "description": "Earl Grey vanilla"
     },
     {
-      "key": "newcomer-1",
-      "grp": "newcomer",
-      "name": "Newcomer 1"
+      "key": "macaroons",
+      "grp": "classic",
+      "name": "Macaroons",
+      "description": "Chewy coconut"
     },
     {
-      "key": "newcomer-2",
-      "grp": "newcomer",
-      "name": "Newcomer 2"
+      "key": "oatmeal-scotchies",
+      "grp": "classic",
+      "name": "Oatmeal Scotchies",
+      "description": "Chewy oats & butterscotch chips"
+    },
+    {
+      "key": "pecan-balls",
+      "grp": "classic",
+      "name": "Pecan Balls",
+      "description": "Melt-in-your-mouth, powdered sugar coated"
+    },
+    {
+      "key": "pinwheel",
+      "grp": "classic",
+      "name": "Pinwheels",
+      "description": "Red and green swirls"
+    },
+    {
+      "key": "rock-a-byes",
+      "grp": "classic",
+      "name": "Rock-a-byes (Krokta)",
+      "description": "Curved Swedish cookies with icing & sprinkles"
+    },
+    {
+      "key": "rosettes",
+      "grp": "classic",
+      "name": "Rosettes",
+      "description": "Lacy fried Swedish snowflakes",
+      "limited": true
+    },
+    {
+      "key": "sandbaskles",
+      "grp": "classic",
+      "name": "Sandbakkels",
+      "description": "Fluted Norwegian almond tarts"
+    },
+    {
+      "key": "scotch-shortbread",
+      "grp": "classic",
+      "name": "Scotch Shortbread",
+      "description": "Crumbly, pure butter goodness"
+    },
+    {
+      "key": "sparkling-butter-toffee",
+      "grp": "classic",
+      "name": "Sparkling Butter Toffee",
+      "description": "Crisp toffee with sugar sparkle"
+    },
+    {
+      "key": "spritz",
+      "grp": "classic",
+      "name": "Spritz",
+      "description": "Scandinavian almond butter shapes"
+    },
+    {
+      "key": "sugar-cutout-cookies",
+      "grp": "classic",
+      "name": "Sugar Cutouts",
+      "description": "Traditional frosted cookies"
+    },
+    {
+      "key": "surprise-package-cherry",
+      "grp": "classic",
+      "name": "Surprise Package Cherry",
+      "description": "Chocolate cherry filling"
+    },
+    {
+      "key": "surprise-package",
+      "grp": "classic",
+      "name": "Surprise Package Mint",
+      "description": "Chocolate mint filling"
+    },
+    {
+      "key": "tassie",
+      "grp": "classic",
+      "name": "Tassies",
+      "description": "Bite-size pecan pies"
     }
-  ]
+  ],
+  "_keys_note": "A key never changes once voting opens (votes and photos hang off it). Rename with name; keys stay even when they no longer match."
 }

@@ -1,4 +1,5 @@
-import type { Choice, ContestDto, MyBallotDto, ResultsDto } from "../../src/shared/types";
+import type { AdminFmkDto, AdminRowDto } from "../../src/shared/track";
+import type { Choice, ContestDto, VoterPicksDto, MyBallotDto, ResultsDto, RunBoardDto, RunFinishDto, FmkResultsDto, StatsTimesDto } from "../../src/shared/types";
 
 export class ApiError extends Error {
   constructor(
@@ -10,13 +11,13 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: body === undefined && !extra ? undefined : { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -35,4 +36,13 @@ export const api = {
     call<{ ok: true; ballotId: string; recoveryToken?: string }>("POST", "/api/ballot", body),
   claim: (token: string) => call<{ ok: true; ballotId: string }>("POST", "/api/ballot/claim", { token }),
   lookup: (name: string) => call<{ ok: true }>("POST", "/api/results/lookup", { name }),
+  runStart: (ballotId: string, mode: "beginner" | "normal" | "insane") => call<{ ok: true; runId: string }>("POST", "/api/run/start", { ballotId, mode }),
+  runFinish: (runId: string, cookies: number, meters: number) => call<RunFinishDto>("POST", "/api/run/finish", { runId, cookies, meters }),
+  runBoard: () => call<RunBoardDto>("GET", "/api/run/leaderboard"),
+  fmkPlay: (body: { name: string; fuck: string; marry: string; kill: string }) => call<{ ok: true }>("POST", "/api/fmk", body),
+  fmkResults: () => call<FmkResultsDto>("GET", "/api/fmk/results"),
+  adminFmk: (key: string) => call<AdminFmkDto[]>("GET", "/api/admin/fmk", undefined, { "X-Admin-Key": key }),
+  adminTable: (key: string) => call<AdminRowDto[]>("GET", "/api/admin/table", undefined, { "X-Admin-Key": key }),
+  votes: () => call<VoterPicksDto[]>("GET", "/api/votes"),
+  statsTimes: () => call<StatsTimesDto>("GET", "/api/stats/times"),
 };

@@ -42,7 +42,7 @@ describe("live results socket", () => {
     const v1 = initial.results.version;
 
     const pushed = nextMessage(ws, (d) => d.results.version > v1);
-    await new Browser(undefined, "198.51.100.20").vote("Second Voter", picksFor(c.cookies, { top: [3, 4, 5] }));
+    await new Browser(undefined, "198.51.100.20").vote("Second Voter", picksFor(c.cookies, { top: [5, 6, 7, 8, 9] }));
     const msg = await pushed;
     const data = JSON.parse(msg);
     expect(data.results.ballots).toBe(2);
