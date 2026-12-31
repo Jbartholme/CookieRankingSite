@@ -111,7 +111,7 @@ npm run photo -- --remote --contest 2026-christmas --dir ./photos     # files na
 ```
 
 Photos are resized to 900 px, stripped of location data, and given a new address each time, so the
-new image shows right away. No redeploy.
+new image shows right away on the ballot (the results page can take up to 5 minutes). No redeploy.
 
 ## 5. Music
 

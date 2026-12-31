@@ -6,10 +6,11 @@ import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
 import { isRunMode, RUN_MODES, runProblem, type RunMode } from "../shared/run";
 import { lateNightBallot } from "../shared/late-night";
-import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard, type FmkResultsDto, type FmkPlayDto, type StatsTimesDto } from "../shared/types";
+import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard, type StatsTimesDto } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
+import { fmkResults } from "./lib/fmk";
 import { hit, ipHash } from "./lib/ratelimit";
 import { cachedResults, notifyRoom, roomFor } from "./lib/service";
 import {
@@ -552,27 +553,7 @@ export function createApp(deps: Deps) {
     const db = getDb(c.env.DB);
     const contest = await getCurrentContest(db);
     if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
-    const cookies = await getCookies(db, contest.id);
-    const byId = new Map(cookies.map((k) => [k.id, k]));
-    const count = async (col: "fuck_id" | "marry_id" | "kill_id") =>
-      new Map(
-        (
-          await c.env.DB.prepare(`SELECT ${col} AS id, COUNT(*) AS n FROM fmk_play WHERE contest_id = ? GROUP BY ${col}`).bind(contest.id).all<{ id: string; n: number }>()
-        ).results.map((r) => [r.id, r.n]),
-      );
-    const [f, m, k] = await Promise.all([count("fuck_id"), count("marry_id"), count("kill_id")]);
-    const rounds = (await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM fmk_play WHERE contest_id = ?`).bind(contest.id).first<{ n: number }>())?.n ?? 0;
-    const { results } = await c.env.DB
-      .prepare(`SELECT name, fuck_id, marry_id, kill_id, created_at FROM fmk_play WHERE contest_id = ? ORDER BY created_at DESC LIMIT 30`)
-      .bind(contest.id)
-      .all<{ name: string | null; fuck_id: string; marry_id: string; kill_id: string; created_at: string }>();
-    const pick = (id: string) => ({ name: byId.get(id)?.name ?? "(removed)", photoUrl: byId.get(id)?.photoUrl ?? null });
-    const out: FmkResultsDto = {
-      rounds,
-      cookies: cookies.map((x) => ({ id: x.id, name: x.name, photoUrl: x.photoUrl, fuck: f.get(x.id) ?? 0, marry: m.get(x.id) ?? 0, kill: k.get(x.id) ?? 0 })),
-      recent: results.map((r): FmkPlayDto => ({ name: r.name, fuck: pick(r.fuck_id), marry: pick(r.marry_id), kill: pick(r.kill_id), at: r.created_at })),
-    };
-    return c.json(out);
+    return c.json(await fmkResults(c.env, contest.id, c.var.deps.now()));
   });
 
   // ---- POST /api/track: one page visit or Easter egg found, counted per device ----
