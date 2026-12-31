@@ -7,6 +7,7 @@ import { VERDICTS, verdictOf } from "./labels";
 import { PixelCookie } from "./PixelCookie";
 import { Scene } from "./Scene";
 import type { Verdict } from "./scenes";
+import { dealThree, loadDeck, saveDeck, type DeckState } from "./deck";
 import { isMuted, setMuted, sfx } from "./sfx";
 import "./fmk.css";
 
@@ -16,21 +17,6 @@ import "./fmk.css";
 type Phase = "boot" | "title" | "doors" | "judge" | "scenes" | "done" | "error";
 const ORDER: Verdict[] = ["fuck", "marry", "kill"];
 const NAME_KEY = "cookieVote.fmkName";
-
-/** Three different random cookies, avoiding the last round's when there are enough to choose from. */
-function draw3(all: CookieDto[], avoid: string[]): CookieDto[] {
-  let pool = all.filter((c) => !avoid.includes(c.id));
-  if (pool.length < 3) pool = all;
-  const out: CookieDto[] = [];
-  const buf = new Uint32Array(3);
-  crypto.getRandomValues(buf);
-  const copy = [...pool];
-  for (let i = 0; i < 3; i++) {
-    const j = buf[i]! % copy.length;
-    out.push(copy.splice(j, 1)[0]!);
-  }
-  return out;
-}
 
 const HOST: Record<string, string> = {
   title: "Welcome to COOKIE F-M-K! The game show where nobody is a winner but the cookies are delicious.",
@@ -58,7 +44,7 @@ export function Fmk() {
   const [rounds, setRounds] = useState(0);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [mute, setMute] = useState(isMuted);
-  const last = useRef<string[]>([]);
+  const deck = useRef<DeckState | null | undefined>(undefined);
 
   useEffect(() => {
     document.title = "COOKIE F-M-K";
@@ -77,8 +63,12 @@ export function Fmk() {
   }, []);
 
   const startRound = useCallback(() => {
-    const picks = draw3(all, last.current);
-    last.current = picks.map((c) => c.id);
+    if (deck.current === undefined) deck.current = loadDeck();
+    const dealt = dealThree(all.map((c) => c.id), deck.current);
+    deck.current = dealt.state;
+    saveDeck(dealt.state);
+    const byId = new Map(all.map((c) => [c.id, c]));
+    const picks = dealt.picks.map((id) => byId.get(id)!);
     setRound(picks);
     setOpened(reduced ? [true, true, true] : [false, false, false]);
     setVerdicts([null, null, null]);
