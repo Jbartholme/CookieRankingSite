@@ -170,3 +170,17 @@ npm test                   # Vitest inside the Workers runtime
 `npm run dev` also works after `wrangler login` (it connects the AI binding remotely; `.dev.vars`
 keeps verdicts off so it makes no model calls). Trigger the closing job locally with
 `curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"`.
+
+## Private results table (/admin)
+
+`/admin` shows one row per voter: achievements, Cookie Twin, Cookie Grinch, picks, Reindeer Run, and which pages
+and Easter eggs that phone opened. It only exists once you set a key (pick any long password):
+
+```
+npx wrangler secret put ADMIN_KEY
+```
+
+Then open `https://thecookiething.com/admin` and type the key. It is never linked anywhere and is kept out of search
+engines. Clicks are only counted for phones that already hold a ballot, are counted per phone (a shared phone shows the
+same clicks on each of its ballots), and start counting after this is deployed. They are deleted with the other
+personal data 30 days after voting closes.

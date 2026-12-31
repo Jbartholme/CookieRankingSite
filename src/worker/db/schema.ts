@@ -185,3 +185,18 @@ export const fmkPlay = sqliteTable(
   },
   (t) => [index("fmk_play_contest_idx").on(t.contestId, t.createdAt)],
 );
+
+// What each device looked at or found (page visits and Easter eggs), for the private /admin table.
+// Keyed by the same SHA-256 device hash as voter.device_hash, so it lines up with that device's ballots.
+// Event ids come from src/shared/track.ts. Cleared along with voter.device_hash by the 30-day cleanup.
+export const activity = sqliteTable(
+  "activity",
+  {
+    deviceHash: text("device_hash").notNull(),
+    event: text("event").notNull(),
+    count: integer("count").notNull().default(0),
+    firstAt: text("first_at").notNull(),
+    lastAt: text("last_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.deviceHash, t.event] })],
+);

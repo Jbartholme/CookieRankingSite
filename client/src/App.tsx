@@ -15,6 +15,7 @@ import { DalaPeek } from "./components/DalaPeek";
 import { SkyChase } from "./components/SkyChase";
 import { SecretCredits } from "./components/SecretCredits";
 import { Snow } from "./components/Snow";
+import { track } from "./track";
 import { FooterEggs, SeasonBanner } from "./components/Eggs";
 
 // One page, no reloads, so the music never stops between screens.
@@ -114,6 +115,10 @@ export function App() {
   }, [goResults]);
 
   // Music: the 8-bit tune on the Santa screen, separate carol sets on voting and results.
+  useEffect(() => {
+    if (view === "ballot") track("page_home");
+    if (view === "results") track("page_results");
+  }, [view]);
   useEffect(() => {
     music.setMode(view === "santa" ? "santa" : view === "results" ? "results" : "ballot");
     if (view === "snow") music.snowfall();
