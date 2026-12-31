@@ -54,3 +54,31 @@ describe("private admin table", () => {
     }
   });
 });
+
+describe("admin extras: pick order and FMK rounds", () => {
+  it("keeps pick order for unedited ballots only, and lists FMK rounds by typed name", async () => {
+    (env as unknown as { ADMIN_KEY?: string }).ADMIN_KEY = "correct-horse-battery";
+    try {
+      const b = new Browser();
+      const c = await b.contest();
+      // Tap order is deliberately not A to Z and not the cookie list order.
+      const picks = picksFor(c.cookies, { top: [5, 2, 9], bottom: [7, 1, 3] });
+      const asked = Object.keys(picks);
+      expect((await b.vote("Ann", picks)).status).toBe(200);
+      const key = { "X-Admin-Key": "correct-horse-battery" };
+      const rows = (await (await b.req("GET", "/api/admin/table", undefined, key)).json()) as AdminRowDto[];
+      const byId = new Map(c.cookies.map((k) => [k.id, k.name]));
+      expect(rows[0]!.pickOrder!.map((p) => p.name)).toEqual(asked.map((id) => byId.get(id)));
+
+      const ids = c.cookies.slice(0, 3).map((k) => k.id);
+      expect((await b.json("POST", "/api/fmk", { name: "Ann", fuck: ids[0], marry: ids[1], kill: ids[2] })).status).toBe(200);
+      expect((await b.json("POST", "/api/fmk", { name: "", fuck: ids[1], marry: ids[1] === ids[0] ? ids[2] : ids[0], kill: ids[2] })).status).toBe(200);
+      expect((await b.req("GET", "/api/admin/fmk")).status).toBe(403);
+      const fmk = (await (await b.req("GET", "/api/admin/fmk", undefined, key)).json()) as { name: string | null; marry: string }[];
+      expect(fmk).toHaveLength(2);
+      expect(fmk.map((p) => p.name).sort()).toEqual([null, "Ann"].sort());
+    } finally {
+      delete (env as unknown as { ADMIN_KEY?: string }).ADMIN_KEY;
+    }
+  });
+});

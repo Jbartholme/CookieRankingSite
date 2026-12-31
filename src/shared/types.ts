@@ -147,3 +147,11 @@ export interface FmkResultsDto {
   /** Newest first, at most 30. */
   recent: FmkPlayDto[];
 }
+
+// ---- Fun stats on the results page (public, names only) ----
+
+/** Who sent the first and the most recent ballot. Times stay as the ISO instant; the page shows them in Pacific. */
+export interface StatsTimesDto {
+  first: { name: string; at: string } | null;
+  last: { name: string; at: string } | null;
+}
