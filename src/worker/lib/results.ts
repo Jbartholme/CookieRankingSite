@@ -21,6 +21,20 @@ export interface ComputeInput {
 // (It used to need 3 mentions, which left the lists nearly empty with a handful of family ballots.)
 export const MIN_MENTIONS = 1;
 
+/**
+ * Wilson score lower bound (95%, z = 1.96) for `good` out of `total`, as a number from 0 to 100.
+ * "Given how few votes there are, how low might this cookie's true approval really be?"
+ * 1 of 1 scores 21 but 7 of 7 scores 65; no votes score 0.
+ */
+export function wilsonScore(good: number, total: number): number {
+  if (total <= 0) return 0;
+  const z = 1.96;
+  const p = good / total;
+  const z2 = z * z;
+  const lower = (p + z2 / (2 * total) - z * Math.sqrt((p * (1 - p)) / total + z2 / (4 * total * total))) / (1 + z2 / total);
+  return Math.round(Math.max(0, lower) * 1000) / 10;
+}
+
 const empty: Tally = { top: 0, bottom: 0, keep: 0, trash: 0 };
 
 /**
@@ -59,6 +73,7 @@ export function computeResults(input: ComputeInput): ResultsDto {
         bottom: t.bottom,
         net: t.top - t.bottom,
         mentions: t.top + t.bottom,
+        score: wilsonScore(t.top, t.top + t.bottom),
         rank: null,
         tie: false,
       };
@@ -67,17 +82,20 @@ export function computeResults(input: ComputeInput): ResultsDto {
 
   const qualifies = (r: ClassicRow) => r.mentions >= MIN_MENTIONS;
   const classicNice = rank(
-    classics.filter((r) => qualifies(r) && r.net > 0).sort((a, b) => b.net - a.net || b.top - a.top || byName(a, b)),
-    (a, b) => a.net === b.net && a.top === b.top,
+    classics.filter((r) => qualifies(r) && r.net > 0).sort((a, b) => b.score - a.score || b.top - a.top || byName(a, b)),
+    (a, b) => a.top === b.top && a.bottom === b.bottom,
   );
   const classicNaughty = rank(
-    classics.filter((r) => qualifies(r) && r.net < 0).sort((a, b) => a.net - b.net || b.bottom - a.bottom || byName(a, b)),
-    (a, b) => a.net === b.net && a.bottom === b.bottom,
+    classics
+      .filter((r) => qualifies(r) && r.net < 0)
+      .map((r) => ({ ...r, score: wilsonScore(r.bottom, r.mentions) })) // Naughty: confidence that it's disliked
+      .sort((a, b) => b.score - a.score || b.bottom - a.bottom || byName(a, b)),
+    (a, b) => a.top === b.top && a.bottom === b.bottom,
   );
   const listed = new Set([...classicNice, ...classicNaughty].map((r) => r.id));
   // Split votes (net 0): a cookie people argued over (6 Tops, 6 Bottoms) beats one nobody mentioned,
-  // so order by Tops, most first. Cookies with no votes come last.
-  const classicMiddle = classics.filter((r) => !listed.has(r.id)).sort((a, b) => b.top - a.top || byName(a, b));
+  // so order by score (more votes, more confidence). Cookies with no votes score 0 and come last.
+  const classicMiddle = classics.filter((r) => !listed.has(r.id)).sort((a, b) => b.score - a.score || b.top - a.top || byName(a, b));
 
   // Newcomers: every voter rates every newcomer, so a simple majority works.
   const newcomers: NewcomerRow[] = cookies
@@ -94,6 +112,7 @@ export function computeResults(input: ComputeInput): ResultsDto {
         // never rated it, so dividing by every ballot would keep it off both lists.
         keepPct: t.keep + t.trash > 0 ? t.keep / (t.keep + t.trash) : 0,
         trashPct: t.keep + t.trash > 0 ? t.trash / (t.keep + t.trash) : 0,
+        score: wilsonScore(t.keep, t.keep + t.trash),
         rank: null,
         tie: false,
       };
@@ -101,18 +120,17 @@ export function computeResults(input: ComputeInput): ResultsDto {
     .sort(byName);
 
   // More Keeps than Trashes (out of the ballots that rated it) is Nice; more Trashes is Naughty.
-  // Ranked by Keeps minus Trashes, so 11 Keep / 3 Trash beats 11 Keep / 5 Trash.
+  // Ranked by Wilson score, so 11 Keep / 3 Trash beats 11 Keep / 5 Trash.
   // An even split is on neither list, and no cookie can be on both.
   const newNice = rank(
-    newcomers
-      .filter((r) => r.keep > r.trash)
-      .sort((a, b) => b.keep - b.trash - (a.keep - a.trash) || b.keep - a.keep || byName(a, b)),
+    newcomers.filter((r) => r.keep > r.trash).sort((a, b) => b.score - a.score || b.keep - a.keep || byName(a, b)),
     (a, b) => a.keep === b.keep && a.trash === b.trash,
   );
   const newNaughty = rank(
     newcomers
       .filter((r) => r.trash > r.keep)
-      .sort((a, b) => b.trash - b.keep - (a.trash - a.keep) || b.trash - a.trash || byName(a, b)),
+      .map((r) => ({ ...r, score: wilsonScore(r.trash, r.keep + r.trash) }))
+      .sort((a, b) => b.score - a.score || b.trash - a.trash || byName(a, b)),
     (a, b) => a.keep === b.keep && a.trash === b.trash,
   );
   const newListed = new Set([...newNice, ...newNaughty].map((r) => r.id));

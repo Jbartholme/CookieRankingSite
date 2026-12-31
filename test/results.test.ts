@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeResults, type Tally } from "../src/worker/lib/results";
+import { computeResults, wilsonScore, type Tally } from "../src/worker/lib/results";
 import type { CookieDto } from "../src/shared/types";
 
 const classic = (name: string): CookieDto => ({ id: name, grp: "classic", name, description: "", photoUrl: null, limited: false });
@@ -19,7 +19,7 @@ function run(cookies: CookieDto[], tallies: Record<string, Partial<Tally>>, ball
 describe("classics lists (net score)", () => {
   const cookies = ["Apple", "Berry", "Cocoa", "Date", "Elf", "Fig", "Ginger"].map(classic);
 
-  it("ranks Nice by net, then top, then name; Naughty by most negative, then bottom", () => {
+  it("ranks Nice by Wilson score of the Top share; Naughty by the Bottom share", () => {
     const r = run(
       cookies,
       {
@@ -33,7 +33,7 @@ describe("classics lists (net score)", () => {
       },
       10,
     );
-    expect(r.classics.nice.map((x) => x.name)).toEqual(["Apple", "Berry", "Cocoa", "Ginger"]);
+    expect(r.classics.nice.map((x) => x.name)).toEqual(["Berry", "Cocoa", "Apple", "Ginger"]);
     expect(r.classics.nice.map((x) => x.rank)).toEqual([1, 2, 3, 4]);
     expect(r.classics.naughty.map((x) => x.name)).toEqual(["Date", "Elf"]);
     expect(r.classics.middle.map((x) => x.name)).toEqual(["Fig"]);
@@ -59,6 +59,15 @@ describe("classics lists (net score)", () => {
   });
 });
 
+describe("wilsonScore", () => {
+  it("rewards more votes at the same share and scores no votes 0", () => {
+    expect(wilsonScore(1, 1)).toBe(20.7);
+    expect(wilsonScore(7, 7)).toBe(64.6);
+    expect(wilsonScore(6, 12)).toBeGreaterThan(wilsonScore(2, 4));
+    expect(wilsonScore(0, 0)).toBe(0);
+  });
+});
+
 describe("split classics and newcomer tie-breaks", () => {
   it("orders net-0 classics by Tops; unvoted cookies come last", () => {
     const cs = ["Apple", "Berry", "Cocoa"].map(classic);
@@ -66,7 +75,7 @@ describe("split classics and newcomer tie-breaks", () => {
     expect(r.classics.middle.map((x) => x.name)).toEqual(["Berry", "Cocoa", "Apple"]);
   });
 
-  it("ranks newcomers by Keeps minus Trashes", () => {
+  it("ranks newcomers by Wilson score", () => {
     const cs = ["Cran", "Lady", "Corn"].map(newcomer);
     const r = run(cs, { Corn: { keep: 11, trash: 5 }, Cran: { keep: 11, trash: 3 }, Lady: { keep: 11, trash: 4 } }, 17);
     expect(r.newcomers.nice.map((x) => [x.name, x.rank])).toEqual([["Cran", 1], ["Lady", 2], ["Corn", 3]]);

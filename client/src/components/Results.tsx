@@ -227,9 +227,9 @@ function PixelGrump() {
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Net ${r.net > 0 ? "+" : ""}${r.net}`;
+const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Score ${Math.round(r.score)}`;
 const newcomerStats = (r: NewcomerRow, kind: "keep" | "trash") =>
-  kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · ${pct(r.keepPct)} keep` : `Trash ${r.trash} · Keep ${r.keep} · ${pct(r.trashPct)} trash`;
+  kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · Score ${Math.round(r.score)}` : `Trash ${r.trash} · Keep ${r.keep} · Score ${Math.round(r.score)}`;
 
 // A holly crown for each Nice list's #1: gold points tipped with snow, a sprig of holly leaves
 // and red berries across the front.
@@ -488,6 +488,10 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
               </p>
             )}
 
+            <p className="notice">
+              Cookies rank higher when more people vote for them and more of those votes are good. The score (0 to 100) is a
+              cautious share of good votes, so one lucky Top counts for less than seven.
+            </p>
             <h2 className="group-title">Classics</h2>
             <div className="pair">
               <List title="Nice List" kind="nice" rows={results.classics.nice} verdict={v("classics_nice")} stats={classicStats} empty="No cookie has more Tops than Bottoms yet." />
@@ -495,7 +499,7 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
             </div>
             {results.classics.middle.length > 0 && (
               <details className="more" open>
-                <summary>Split votes ({results.classics.middle.length}): Tops and Bottoms cancel out, most Tops first</summary>
+                <summary>Split votes ({results.classics.middle.length}): Tops and Bottoms cancel out, higher score first</summary>
                 <ul className="plain">
                   {results.classics.middle.map((r) => (
                     <li key={r.id}>

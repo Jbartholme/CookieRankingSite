@@ -55,6 +55,8 @@ export interface ClassicRow {
   bottom: number;
   net: number;
   mentions: number;
+  /** 0 to 100: cautious share of good votes (Nice) or bad votes (Naughty). See wilsonScore. */
+  score: number;
   rank: number | null;
   tie: boolean;
 }
@@ -67,6 +69,8 @@ export interface NewcomerRow {
   trash: number;
   keepPct: number;
   trashPct: number;
+  /** 0 to 100: cautious share of Keeps (Nice) or Trashes (Naughty). See wilsonScore. */
+  score: number;
   rank: number | null;
   tie: boolean;
 }
