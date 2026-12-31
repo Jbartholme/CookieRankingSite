@@ -494,8 +494,8 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
               <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={classicStats} empty="No cookie has more Bottoms than Tops yet." />
             </div>
             {results.classics.middle.length > 0 && (
-              <details className="more">
-                <summary>Middle of the plate ({results.classics.middle.length})</summary>
+              <details className="more" open>
+                <summary>Split votes ({results.classics.middle.length}): Tops and Bottoms cancel out, most Tops first</summary>
                 <ul className="plain">
                   {results.classics.middle.map((r) => (
                     <li key={r.id}>

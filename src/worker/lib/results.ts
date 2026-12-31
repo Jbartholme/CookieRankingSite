@@ -75,7 +75,9 @@ export function computeResults(input: ComputeInput): ResultsDto {
     (a, b) => a.net === b.net && a.bottom === b.bottom,
   );
   const listed = new Set([...classicNice, ...classicNaughty].map((r) => r.id));
-  const classicMiddle = classics.filter((r) => !listed.has(r.id));
+  // Split votes (net 0): a cookie people argued over (6 Tops, 6 Bottoms) beats one nobody mentioned,
+  // so order by Tops, most first. Cookies with no votes come last.
+  const classicMiddle = classics.filter((r) => !listed.has(r.id)).sort((a, b) => b.top - a.top || byName(a, b));
 
   // Newcomers: every voter rates every newcomer, so a simple majority works.
   const newcomers: NewcomerRow[] = cookies
@@ -99,14 +101,19 @@ export function computeResults(input: ComputeInput): ResultsDto {
     .sort(byName);
 
   // More Keeps than Trashes (out of the ballots that rated it) is Nice; more Trashes is Naughty.
+  // Ranked by Keeps minus Trashes, so 11 Keep / 3 Trash beats 11 Keep / 5 Trash.
   // An even split is on neither list, and no cookie can be on both.
   const newNice = rank(
-    newcomers.filter((r) => r.keep > r.trash).sort((a, b) => b.keep - a.keep || byName(a, b)),
-    (a, b) => a.keep === b.keep,
+    newcomers
+      .filter((r) => r.keep > r.trash)
+      .sort((a, b) => b.keep - b.trash - (a.keep - a.trash) || b.keep - a.keep || byName(a, b)),
+    (a, b) => a.keep === b.keep && a.trash === b.trash,
   );
   const newNaughty = rank(
-    newcomers.filter((r) => r.trash > r.keep).sort((a, b) => b.trash - a.trash || byName(a, b)),
-    (a, b) => a.trash === b.trash,
+    newcomers
+      .filter((r) => r.trash > r.keep)
+      .sort((a, b) => b.trash - b.keep - (a.trash - a.keep) || b.trash - a.trash || byName(a, b)),
+    (a, b) => a.keep === b.keep && a.trash === b.trash,
   );
   const newListed = new Set([...newNice, ...newNaughty].map((r) => r.id));
   const newSplit = newcomers.filter((r) => !newListed.has(r.id));

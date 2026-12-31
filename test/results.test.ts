@@ -59,6 +59,20 @@ describe("classics lists (net score)", () => {
   });
 });
 
+describe("split classics and newcomer tie-breaks", () => {
+  it("orders net-0 classics by Tops; unvoted cookies come last", () => {
+    const cs = ["Apple", "Berry", "Cocoa"].map(classic);
+    const r = run(cs, { Apple: {}, Berry: { top: 6, bottom: 6 }, Cocoa: { top: 2, bottom: 2 } }, 5);
+    expect(r.classics.middle.map((x) => x.name)).toEqual(["Berry", "Cocoa", "Apple"]);
+  });
+
+  it("ranks newcomers by Keeps minus Trashes", () => {
+    const cs = ["Cran", "Lady", "Corn"].map(newcomer);
+    const r = run(cs, { Corn: { keep: 11, trash: 5 }, Cran: { keep: 11, trash: 3 }, Lady: { keep: 11, trash: 4 } }, 17);
+    expect(r.newcomers.nice.map((x) => [x.name, x.rank])).toEqual([["Cran", 1], ["Lady", 2], ["Corn", 3]]);
+  });
+});
+
 describe("newcomer lists (strict majority)", () => {
   const cookies = ["Orange", "Fog", "Mint", "Pear"].map(newcomer);
 
