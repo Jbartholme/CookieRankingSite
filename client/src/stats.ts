@@ -101,12 +101,13 @@ export interface Pair {
   ofA: number;
 }
 
-/** The cookie pairs most often both loved (Top or Keep) by the same voter. Pairs loved by fewer than 3 people are left out. */
+/** The cookie pairs most often both put on Top by the same voter. Pairs loved by fewer than 3 people are left out. */
 export function lovedPairs(rows: VoterPicksDto[], limit = 3): Pair[] {
   const love = new Map<string, number>();
   const both = new Map<string, number>();
   for (const r of rows) {
-    const g = [...new Set(goodOf(r))].sort((x, y) => x.localeCompare(y));
+    // Classic Top picks only: nearly everyone Keeps most newcomers, which would drown out real pairs.
+    const g = [...new Set(r.top.map((c) => c.name))].sort((x, y) => x.localeCompare(y));
     g.forEach((n) => love.set(n, (love.get(n) ?? 0) + 1));
     for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) both.set(`${g[i]}\u0000${g[j]}`, (both.get(`${g[i]}\u0000${g[j]}`) ?? 0) + 1);
   }
