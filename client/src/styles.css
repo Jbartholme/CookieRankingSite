@@ -867,3 +867,12 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .admin-key input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; min-width: 240px; }
 .admin-board td.admin-wide { min-width: 170px; max-width: 280px; font-size: 14px; vertical-align: top; }
 .admin-clicks { margin: 0; padding-left: 16px; }
+
+/* Fun stats under the results lists */
+.fun-stats { margin: 28px 0 8px; }
+.fun-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.fun-card { display: flex; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1.5px dashed var(--gold); }
+.fun-icon { font-size: 26px; line-height: 1.1; }
+.fun-title { margin: 0 0 4px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.fun-text { font-size: 15px; line-height: 1.4; }
+.fun-pairs { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

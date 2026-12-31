@@ -6,7 +6,7 @@ import * as schema from "./db/schema";
 import type { AppEnv as AppEnvBase, Deps } from "./env";
 import { isRunMode, RUN_MODES, runProblem, type RunMode } from "../shared/run";
 import { lateNightBallot } from "../shared/late-night";
-import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard, type FmkResultsDto, type FmkPlayDto } from "../shared/types";
+import { CLASSIC_MIN, CLASSIC_PICKS, MAX_BALLOTS_PER_DEVICE, type Choice, type ContestDto, type VoterPicksDto, type MyBallotDto, type RunBoardDto, type RunBoardRow, type RunFinishDto, type RunModeBoard, type FmkResultsDto, type FmkPlayDto, type StatsTimesDto } from "../shared/types";
 import { cleanDisplayName, displayNameError, normalizeName } from "../shared/normalize";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { getCookies, getCurrentContest, getDb, isOpen, ownedVoterIds, type ContestRow } from "./lib/data";
@@ -379,6 +379,21 @@ export function createApp(deps: Deps) {
     return c.json(rows);
   });
 
+  // ---- GET /api/stats/times: first and latest ballot, for the fun stats (public, names and times only) ----
+  app.get("/api/stats/times", async (c) => {
+    c.header("Cache-Control", "no-store");
+    c.header("X-Robots-Tag", "noindex");
+    const db = getDb(c.env.DB);
+    const contest = await getCurrentContest(db);
+    if (!contest) return err(c, 404, "no_contest", "No contest is running right now.");
+    const one = async (dir: "ASC" | "DESC") =>
+      (await c.env.DB
+        .prepare(`SELECT name_display AS name, created_at AS at FROM voter WHERE contest_id = ? AND name_display IS NOT NULL ORDER BY created_at ${dir}, id ${dir} LIMIT 1`)
+        .bind(contest.id)
+        .first<{ name: string; at: string }>()) ?? null;
+    const out: StatsTimesDto = { first: await one("ASC"), last: await one("DESC") };
+    return c.json(out);
+  });
 
   // ---- Reindeer Run: scores ----
   // start: the server opens a run (and stamps the time) for a ballot this device owns.
