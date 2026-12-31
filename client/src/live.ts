@@ -31,7 +31,8 @@ export function useLiveResults(initial: ResultsDto | null) {
       versionRef.current = r.version;
       setResults(r);
     };
-    const fetchOnce = () => api.results().then(apply).catch(() => undefined);
+    // A tab nobody is looking at doesn't need fresh numbers; it catches up on the next tick once shown.
+    const fetchOnce = () => (document.hidden ? undefined : api.results().then(apply).catch(() => undefined));
     const startPolling = () => {
       setMode("polling");
       if (poll !== null) return;

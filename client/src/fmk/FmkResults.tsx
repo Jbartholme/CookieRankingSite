@@ -5,7 +5,7 @@ import { VERDICTS } from "./labels";
 import { PixelCookie } from "./PixelCookie";
 import "./fmk.css";
 
-// /FMK/results: the secret scoreboard. Refreshes itself every 20 seconds.
+// /FMK/results: the secret scoreboard. Refreshes itself every 20 seconds while the tab is showing.
 
 type Key = "fuck" | "marry" | "kill";
 
@@ -54,7 +54,7 @@ export function FmkResults() {
         (e) => live && setError(e instanceof ApiError ? e.message : "Something went wrong."),
       );
     void load();
-    const id = window.setInterval(() => void load(), 20_000);
+    const id = window.setInterval(() => !document.hidden && void load(), 20_000);
     return () => {
       live = false;
       clearInterval(id);

@@ -12,21 +12,23 @@ export async function currentResults(env: Env, contest: ContestRow, now: Date): 
   return computeLiveResults(env, contest, now);
 }
 
-// Per-isolate cache so the 5-second polling fallback costs little on D1 reads.
-const CACHE_MS = 5000;
-const cache = new Map<string, { at: number; payload: ResultsDto }>();
+// Per-isolate cache so the 5-second polling fallback costs little on D1 reads. Tallying reads every
+// vote, and D1's daily row limit is shared by every site on the account, so only tally again when the
+// contest row (already read on each request) says something changed. The time cap picks up what the
+// version doesn't track: Santa's lines, cookie renames and new photos.
+const CACHE_MS = 5 * 60_000;
+const cache = new Map<string, { at: number; key: string; payload: ResultsDto }>();
 
 export function invalidateResultsCache(contestId: string) {
   cache.delete(contestId);
 }
 
 export async function cachedResults(env: Env, contest: ContestRow, now: Date, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<ResultsDto> {
+  const key = [contest.resultsVersion, contest.closedAt, isOpen(contest, now)].join("|");
   const hit = cache.get(contest.id);
-  if (hit && now.getTime() - hit.at < CACHE_MS && hit.payload.status === (isOpen(contest, now) ? "open" : "closed")) {
-    return hit.payload;
-  }
+  if (hit && hit.key === key && now.getTime() - hit.at < CACHE_MS) return hit.payload;
   const payload = await currentResults(env, contest, now);
-  cache.set(contest.id, { at: now.getTime(), payload });
+  cache.set(contest.id, { at: now.getTime(), key, payload });
   // Santa's verdict is generated in the background; until a line exists the client shows nothing.
   if (!payload.final && ctx) {
     ctx.waitUntil(
