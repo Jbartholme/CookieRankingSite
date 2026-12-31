@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { RunBoardDto, StatsTimesDto, VoterPicksDto } from "../../../src/shared/types";
 import { api } from "../api";
 import { achievementAwards, agreement, lovedPairs, MIN_BALLOTS, MIN_COOKIE_BALLOTS, mostDivisive, runChamps } from "../stats";
-import { pacificDateTime } from "../time";
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " PT";
 
 const andNames = (xs: string[]) => {
   const x = xs.length > 4 ? [...xs.slice(0, 3), `${xs.length - 3} more`] : xs;
@@ -54,8 +54,8 @@ export function FunStats({ version }: { version: number | undefined }) {
     items.push({ icon: "🤝", title: "Most agreeable voter", text: <><b>{andNames(ag.agreeable.names)}</b>{ag.agreeable.names.length > 1 ? " (tied)" : ""} picked what the family likes best.</> });
     items.push({ icon: "🦹", title: "Biggest rebel", text: <><b>{andNames(ag.rebel.names)}</b>{ag.rebel.names.length > 1 ? " (tied)" : ""} marched to a different cookie drum.</> });
   }
-  if (times?.first) items.push({ icon: "🥇", title: "First voter", text: <><b>{times.first.name}</b>, at {pacificDateTime(times.first.at)}.</> });
-  if (times?.last && rows.length >= 2 && times.last.name !== times.first?.name) items.push({ icon: "⏰", title: "Latest voter so far", text: <><b>{times.last.name}</b>, at {pacificDateTime(times.last.at)}.</> });
+  if (times?.first) items.push({ icon: "🥇", title: "First voter", text: <><b>{times.first.name}</b>, at {when(times.first.at)}.</> });
+  if (times?.last && rows.length >= 2 && times.last.name !== times.first?.name) items.push({ icon: "⏰", title: "Latest voter so far", text: <><b>{times.last.name}</b>, at {when(times.last.at)}.</> });
   const aw = achievementAwards(rows);
   if (aw.most) items.push({ icon: "🏆", title: "Most achievements", text: <><b>{andNames(aw.most.names)}</b>{aw.most.names.length > 1 ? " (tied)" : ""} with {aw.most.count}.</> });
   if (aw.rarest) items.push({ icon: "💎", title: "Rarest achievement", text: <><b>{aw.rarest.title}</b>, earned only by {andNames(aw.rarest.names)}.</> });
