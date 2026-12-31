@@ -228,9 +228,11 @@ function PixelGrump() {
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const classicStats = (r: ClassicRow) => `Top ${r.top} · Bottom ${r.bottom} · Score ${Math.round(r.score)}`;
+// Naughty scores read as negative: the more confident the dislike, the further below zero.
+const signed = (n: number, naughty: boolean) => (naughty && Math.round(n) > 0 ? `−${Math.round(n)}` : `${Math.round(n)}`);
+const classicStats = (r: ClassicRow, naughty = false) => `Top ${r.top} · Bottom ${r.bottom} · Score ${signed(r.score, naughty)}`;
 const newcomerStats = (r: NewcomerRow, kind: "keep" | "trash") =>
-  kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · Score ${Math.round(r.score)}` : `Trash ${r.trash} · Keep ${r.keep} · Score ${Math.round(r.score)}`;
+  kind === "keep" ? `Keep ${r.keep} · Trash ${r.trash} · Score ${signed(r.score, false)}` : `Trash ${r.trash} · Keep ${r.keep} · Score ${signed(r.score, true)}`;
 
 // A holly crown for each Nice list's #1: gold points tipped with snow, a sprig of holly leaves
 // and red berries across the front.
@@ -502,12 +504,12 @@ export function Results({ contest, results, live, ballots, recoveryLink, onDismi
 
             <p className="notice">
               Cookies rank higher when more people vote for them and more of those votes are good. The score (0 to 100) is a
-              cautious share of good votes, so one lucky Top counts for less than seven.
+              cautious share of good votes, so one lucky Top counts for less than seven. On the Naughty lists the score is negative: the further below zero, the surer we are people dislike it.
             </p>
             <h2 className="group-title">Classics</h2>
             <div className="pair">
               <List title="Nice List" kind="nice" rows={results.classics.nice} verdict={v("classics_nice")} stats={classicStats} empty="No cookie has more Tops than Bottoms yet." />
-              <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={classicStats} empty="No cookie has more Bottoms than Tops yet." />
+              <List title="Naughty List" kind="naughty" rows={results.classics.naughty} verdict={v("classics_naughty")} stats={(r) => classicStats(r, true)} empty="No cookie has more Bottoms than Tops yet." />
             </div>
             {results.classics.middle.length > 0 && (
               <details className="more" open>
